@@ -56,6 +56,7 @@ En la instancia → pestaña **Networking** → **IPv4 Firewall**, deja solo:
 Let's Encrypt necesita un nombre de dominio que apunte a la IP estática.
 
 - **Gratis:** en [duckdns.org](https://www.duckdns.org) inicia sesión, crea un subdominio (por ejemplo `duocconnect`) y en *current ip* pon la IP estática. Quedará `duocconnect.duckdns.org`.
+  - Si `duckdns.org` no abre, puede que tu red no resuelva sus dominios. Activa el DNS seguro del navegador (*Usar DNS seguro → Cloudflare*) o usa los datos del celular. Alternativa sin cuenta: `sslip.io`, con la IP escrita con guiones (`3-22-8-101.sslip.io`).
 - **Dominio propio:** crea un registro **A** que apunte a la IP estática.
 
 Comprueba desde tu PC que ya resuelve (puede tardar unos minutos):
@@ -66,7 +67,9 @@ nslookup duocconnect.duckdns.org
 
 ## 5. Preparar el servidor
 
-Conéctate con el botón **Connect using SSH** de la consola de Lightsail. Se abre una terminal en el navegador.
+Conéctate con el botón **Connect using SSH** de la consola de Lightsail. Se abre una terminal en el navegador, sin contraseña: Lightsail usa la llave SSH por defecto.
+
+> Si al crear la instancia pegaste el *launch script* del [README](../README.md#1-crear-la-instancia), Docker y el *swap* ya están instalados: compruébalo con `docker --version && free -h` y salta al paso 6.
 
 Instala Docker (script oficial) y deja a tu usuario usarlo:
 
@@ -102,6 +105,8 @@ Genera dos secretos distintos (ejecuta el comando dos veces y copia cada resulta
 ```bash
 openssl rand -base64 48
 ```
+
+> También puedes preparar `.env.local` en tu PC y enviarlo con `scp`, sin copiar las claves a mano: ver la opción B en el [README](../README.md#5-crear-envlocal-en-el-servidor).
 
 Edita el archivo:
 
