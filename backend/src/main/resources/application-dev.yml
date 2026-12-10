@@ -16,4 +16,4 @@ spring:
 app:
   admin:
     # Solo para desarrollo local; en prod se usa la variable ADMIN_PASSWORD.
-    password: ${ADMIN_PASSWORD:Admin1234}
+    password: ${ADMIN_PASSWORD:12345678}

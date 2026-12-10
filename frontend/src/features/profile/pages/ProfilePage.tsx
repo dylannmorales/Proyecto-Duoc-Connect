@@ -22,6 +22,7 @@ import {
   IconShield,
   IconUser,
 } from '@/shared/components/ui/Icons';
+import { MAX_SEMESTRE } from '@/shared/utils/academico';
 import { getApiErrorMessage } from '@/shared/utils/errors';
 
 type Tab = 'datos' | 'companero';
@@ -112,7 +113,7 @@ export function ProfilePage() {
     }
   }
 
-  const semestreOptions = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Semestre ${i + 1}` }));
+  const semestreOptions = Array.from({ length: MAX_SEMESTRE }, (_, i) => ({ value: String(i + 1), label: `Semestre ${i + 1}` }));
   const perfil = perfilQuery.data;
   const checklist = buildChecklist(!!user.fotoUrl, perfil);
   const completed = checklist.filter((c) => c.done).length;

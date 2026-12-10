@@ -1,0 +1,43 @@
+# Producción en un solo servidor (Amazon Lightsail o EC2). Se usa ENCIMA de docker-compose.yml:
+#
+#   ./deploy/deploy.sh
+#
+# (equivale a: docker compose --env-file .env --env-file .env.local \
+#              -f docker-compose.yml -f docker-compose.prod.yml up -d --build)
+#
+# Cambios respecto al modo local:
+#   - Caddy es la única entrada (puertos 80 y 443) y obtiene el certificado HTTPS automáticamente.
+#   - La base de datos, el backend y el frontend dejan de publicar puertos: solo se llega a ellos por Caddy.
+#   - El backend corre con el perfil "prod".
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: duoc-connect-proxy
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Define DOMAIN en .env.local (por ejemplo duocconnect.duckdns.org)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  postgres:
+    ports: !reset []
+
+  backend:
+    ports: !reset []
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+  frontend:
+    ports: !reset []
+
+volumes:
+  caddy_data:
+  caddy_config:

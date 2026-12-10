@@ -27,7 +27,7 @@ API REST y servidor de chat en tiempo real de Duoc Connect. Este documento expli
 | Lenguaje | Java | 17 | Records, `switch` con expresiones, *pattern matching* de `instanceof` |
 | Framework | Spring Boot | 3.3.5 | Web MVC, Data JPA, Security, Validation, WebSocket, Actuator |
 | Persistencia | Hibernate (JPA) + PostgreSQL | 6.5 / 16 | ORM y base de datos relacional |
-| Migraciones | Flyway | — | Versionado del esquema (V1 a V8) |
+| Migraciones | Flyway | — | Versionado del esquema (V1 a V9) |
 | Seguridad | Spring Security + JJWT | 6.3 / 0.12.6 | Autenticación *stateless* con JWT, roles, BCrypt |
 | Tiempo real | STOMP sobre WebSocket/SockJS | — | Chat de los grupos de estudio |
 | Almacenamiento | Disco local o AWS S3 (SDK v2) | 2.29.52 | Fotos, imágenes del foro y PDF de apuntes |
@@ -253,6 +253,7 @@ El esquema **no lo crea Hibernate**: lo versiona **Flyway** y Hibernate solo lo 
 | `V4`, `V5`, `V6` | Nuevos tipos de notificación (respuesta en el foro, invitación a grupo, apunte compartido) |
 | `V7__normalizacion_3fn.sql` | Normalización a 3FN: elimina dependencias transitivas y agrega restricciones `CHECK`, `UNIQUE` y claves foráneas |
 | `V8__invitaciones_directas.sql` | Tabla `invitaciones_directas` y sus notificaciones |
+| `V9__semestre_maximo_8.sql` | Las carreras duran como máximo 8 semestres: el `CHECK` de `usuarios.semestre` pasa de 1-12 a 1-8 (ajusta antes los valores mayores) |
 
 Decisiones relevantes:
 - **Claves primarias UUID** (`gen_random_uuid()`): no revelan cuántos registros hay ni permiten adivinar IDs.
@@ -488,6 +489,8 @@ Las genera el backend cuando ocurre un evento: nuevo mensaje en un grupo, respue
 
 `AdminBootstrap` se ejecuta al arrancar (salvo en el perfil `test`). Si no existe el usuario `ADMIN_EMAIL`, lo crea con rol `ADMINISTRADOR` y la contraseña `ADMIN_PASSWORD`. En producción no hay contraseña por defecto: si falta la variable, **no se crea** y se deja una advertencia en el log.
 
+**Datos de demostración.** `DemoDataSeeder` (también un `ApplicationRunner`, activo con `DEMO_DATA_ENABLED=true`) asegura en cada arranque que `admin@duocuc.cl` sea un administrador activo con la contraseña `12345678`, y crea tres usuarios del equipo (misma contraseña), 6 grupos con chat, 6 preguntas del foro con respuestas y votos, y perfiles de compañero. Todo ocurre en **una sola transacción** (`TransactionTemplate`): si algo falla, no queda nada a medias. Además es **idempotente**: si el primer usuario de demostración ya existe, no hace nada, así que reiniciar el contenedor no duplica datos. Los votos se insertan con los mismos métodos atómicos del foro (ver [8.7](#87-foro-votos-sin-duplicados)), así los contadores coinciden con las tablas de votos.
+
 ---
 
 ## 9. Endpoints
@@ -516,7 +519,7 @@ El detalle de cada ruta también está en la sección **API** del [README princi
 
 | Perfil | Cuándo | Particularidades |
 |--------|--------|------------------|
-| `dev` (por defecto) | Desarrollo y Docker | Logs SQL, admin de demo (`Admin1234`), lee el `.env` y el `.env.local` de la raíz |
+| `dev` (por defecto) | Desarrollo y Docker | Logs SQL, admin de demo (`12345678`), lee el `.env` y el `.env.local` de la raíz |
 | `prod` | Despliegue | Sin valores por defecto: si falta `JWT_SECRET` no arranca; sin detalles en `/actuator/health` |
 | `test` | Pruebas | Base H2 en memoria, sin Flyway y sin `AdminBootstrap` |
 
@@ -595,7 +598,7 @@ backend/
     │   │       └── config/          # AdminBootstrap, JwtProperties
     │   └── resources/
     │       ├── application.yml, application-dev.yml, application-prod.yml
-    │       └── db/migration/        # V1 a V8 (Flyway)
+    │       └── db/migration/        # V1 a V9 (Flyway)
     └── test/                        # 140 pruebas unitarias
 ```
 

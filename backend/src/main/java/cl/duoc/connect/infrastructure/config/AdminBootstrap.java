@@ -47,9 +47,11 @@ public class AdminBootstrap implements ApplicationRunner {
         CarreraEntity carrera = carreraRepository.findAll().stream()
                 .findFirst()
                 .orElse(null);
+        // El proyecto nace en la Sede Plaza Vespucio; si no existiera, se usa la primera del catálogo.
         SedeEntity sede = sedeRepository.findAll().stream()
+                .filter(s -> s.getNombre().contains("Plaza Vespucio"))
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> sedeRepository.findAll().stream().findFirst().orElse(null));
 
         if (carrera == null || sede == null) {
             log.warn("No se pudo crear el usuario administrador: faltan catálogos base");

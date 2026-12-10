@@ -40,7 +40,9 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-duoc}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-duoc_secret}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-key-change-in-production-min-32-chars}
-      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      # En el servidor se cambian en .env.local (ver docs/despliegue-lightsail.md).
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
     ports:
       - "8080:8080"
     volumes:

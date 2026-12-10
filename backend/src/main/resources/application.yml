@@ -65,6 +65,9 @@ app:
   admin:
     email: ${ADMIN_EMAIL:admin@duocuc.cl}
     password: ${ADMIN_PASSWORD:}
+  # Datos de demostración (usuarios del equipo, grupos con chat y foro). Se cargan una sola vez.
+  demo:
+    enabled: ${DEMO_DATA_ENABLED:false}
 
 springdoc:
   api-docs:

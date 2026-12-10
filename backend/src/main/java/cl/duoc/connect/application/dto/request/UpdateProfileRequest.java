@@ -26,6 +26,6 @@ public class UpdateProfileRequest {
 
     @NotNull(message = "El semestre es obligatorio")
     @Min(value = 1, message = "El semestre mínimo es 1")
-    @Max(value = 12, message = "El semestre máximo es 12")
+    @Max(value = 8, message = "El semestre máximo es 8")
     private Short semestre;
 }

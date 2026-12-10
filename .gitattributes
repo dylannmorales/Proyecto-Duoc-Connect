@@ -1,0 +1,6 @@
+# Archivos que se ejecutan o leen en Linux (servidor y contenedores): siempre con saltos de línea LF,
+# aunque el repo se clone en Windows.
+*.sh            text eol=lf
+deploy/Caddyfile text eol=lf
+*.conf          text eol=lf
+Dockerfile      text eol=lf

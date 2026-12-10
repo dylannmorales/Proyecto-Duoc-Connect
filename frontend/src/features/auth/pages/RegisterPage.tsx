@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getCarreras, getFormSecurityToken, getSedes } from '@/features/auth/services/authService';
 import { Button, FormAlert, Input, Select } from '@/shared/components/ui/FormControls';
+import { MAX_SEMESTRE } from '@/shared/utils/academico';
 import { getApiErrorMessage } from '@/shared/utils/errors';
 
 export function RegisterPage() {
@@ -52,7 +53,7 @@ export function RegisterPage() {
     }
   }
 
-  const semestreOptions = Array.from({ length: 12 }, (_, index) => ({
+  const semestreOptions = Array.from({ length: MAX_SEMESTRE }, (_, index) => ({
     value: String(index + 1),
     label: `Semestre ${index + 1}`,
   }));

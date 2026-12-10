@@ -45,6 +45,7 @@ Las pruebas cubren registro, inicio de sesión y recuperación de contraseña, p
 | [backend/README.md](backend/README.md) | Arquitectura en capas con puertos y adaptadores, patrones de diseño, seguridad JWT y WebSocket, contrato de la API, algoritmo de compatibilidad, chat en tiempo real, invitaciones, apuntes en S3, foro y pruebas |
 | [frontend/README.md](frontend/README.md) | Organización por funcionalidades, manejo de sesión y renovación del token, rutas protegidas, React Query, chat con respaldo, sistema de diseño y build |
 | [docs/modelo-datos.md](docs/modelo-datos.md) | Modelo de datos, diagrama entidad-relación y normalización (3FN) |
+| [docs/despliegue-lightsail.md](docs/despliegue-lightsail.md) | Publicar todo en un servidor de AWS Lightsail con Docker y HTTPS automático |
 
 ## Modelo de datos
 
@@ -234,9 +235,28 @@ Al arrancar por primera vez, el backend crea un administrador si no existe (clas
 | Campo | Valor en dev |
 |-------|-------|
 | Email | `admin@duocuc.cl` |
-| Contraseña | `Admin1234` |
+| Contraseña | `12345678` |
 
 En `prod` no hay valores por defecto: si falta `ADMIN_PASSWORD` no se crea el administrador, y si falta `JWT_SECRET` el backend no arranca.
+
+## Datos de demostración
+
+Con `DEMO_DATA_ENABLED=true` (así viene en el `.env`), el backend carga al arrancar datos listos para mostrar la plataforma (clase `DemoDataSeeder`). Se crean **una sola vez**: si los usuarios ya existen, no se vuelven a crear, así que reiniciar los contenedores no duplica nada.
+
+| Usuario | Correo | Contraseña | Rol en el equipo |
+|---------|--------|------------|------------------|
+| Administrador | `admin@duocuc.cl` | `12345678` | Rol **ADMINISTRADOR** (panel de administración) |
+| Daniel Nieto | `daniel@duocuc.cl` | `12345678` | Backend |
+| Isaias Gatica | `isaias@duocuc.cl` | `12345678` | Frontend |
+| Dylann Morales | `dylan@duocuc.cl` | `12345678` | Scrum Master / QA |
+
+El administrador se revisa en **cada arranque**: si no existe se crea, y si existía con otra contraseña o rol queda como administrador activo con `12345678`. Los otros tres son estudiantes de 7.º semestre de Ingeniería en Informática. Los cuatro pertenecen a la **Sede Plaza Vespucio** (si el administrador estaba en otra sede, se corrige al arrancar). Además se crean:
+
+- **6 grupos de estudio**, con los tres como integrantes y **6 mensajes de chat** en cada uno. Uno es privado (*Proyecto Capstone - Duoc Connect*).
+- **6 preguntas del foro**, cada una con **5 respuestas**, una solución aceptada y votos.
+- **Perfiles de compañero** con asignaturas, habilidades y horarios, para que *Buscar compañeros* muestre recomendaciones con su compatibilidad.
+
+Para no cargarlos, pon `DEMO_DATA_ENABLED=false` en `.env.local` (o en el servidor, antes del primer despliegue). Estos usuarios tienen una contraseña conocida: en una instalación real conviene desactivarlos o cambiarles la contraseña.
 
 ## Variables de entorno
 
@@ -341,7 +361,7 @@ docker compose up -d
 duoc-connect/
 ├── .github/workflows/   # CI: pruebas, lint y build en cada push y PR
 ├── backend/            # API REST Spring Boot
-│   ├── src/main/resources/db/migration/  # Flyway V1 a V8
+│   ├── src/main/resources/db/migration/  # Flyway V1 a V9
 │   ├── src/test/java/   # 140 pruebas unitarias (JUnit 5 + Mockito)
 │   └── src/main/java/cl/duoc/connect/
 │       ├── presentation/    # controladores, configuración, manejo de errores

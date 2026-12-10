@@ -1,0 +1,14 @@
+# Caddy: HTTPS automático (Let's Encrypt) y proxy hacia el contenedor del frontend.
+# El nginx del frontend ya reparte /api, /uploads y /ws (WebSocket) al backend.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy frontend:80
+}

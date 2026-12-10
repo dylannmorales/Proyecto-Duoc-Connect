@@ -1,6 +1,6 @@
 # Modelo de datos de Duoc Connect
 
-Base de datos **PostgreSQL 16**. El esquema se versiona con **Flyway** (`backend/src/main/resources/db/migration`, V1 a V8) y se crea solo al iniciar el backend.
+Base de datos **PostgreSQL 16**. El esquema se versiona con **Flyway** (`backend/src/main/resources/db/migration`, V1 a V9) y se crea solo al iniciar el backend.
 
 **Resumen para la defensa:** el modelo está en **tercera forma normal (3FN)**. Lo único que se guarda ya calculado son algunos contadores (votos, valoraciones y descargas). Es una desnormalización controlada que se hace a propósito por rendimiento, y la base valida su rango con restricciones `CHECK`.
 
@@ -231,7 +231,7 @@ Ningún atributo que no sea clave depende de otro atributo que tampoco lo sea:
 - **Una sola invitación pendiente por persona y grupo:** índice único parcial `ux_invitacion_pendiente ON invitaciones_directas(grupo_id, invitado_id) WHERE estado = 'PENDIENTE'`, y CHECK para que nadie se invite a sí mismo.
 - **Una sola respuesta aceptada por pregunta:** índice único parcial `uq_respuesta_aceptada_por_pregunta ON respuestas(pregunta_id) WHERE aceptada`.
 - **Coherencia carrera-asignatura:** claves foráneas compuestas `fk_preguntas_asignatura_carrera` y `fk_grupos_asignatura_carrera`.
-- **Reglas de dominio (CHECK):** semestre de 1 a 12, máximo de miembros de 2 a 50, puntuación de 1 a 5, día de la semana de 0 a 6, `hora_fin > hora_inicio` y contadores no negativos.
+- **Reglas de dominio (CHECK):** semestre de 1 a 8 (duración máxima de una carrera; V9), máximo de miembros de 2 a 50, puntuación de 1 a 5, día de la semana de 0 a 6, `hora_fin > hora_inicio` y contadores no negativos.
 - **Índices** en las claves foráneas más consultadas: carrera y sede del usuario, asignatura del apunte, pregunta de cada respuesta, mensajes por grupo y fecha, notificaciones por usuario, entre otros.
 
 ## 5. Historial de migraciones
