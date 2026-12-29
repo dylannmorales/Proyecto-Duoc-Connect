@@ -201,6 +201,7 @@ class InvitacionDirectaServiceTest {
             GrupoEstudioEntity otro = new GrupoEstudioEntity();
             otro.setId(UUID.randomUUID());
             otro.setNombre("Taller SQL");
+            otro.setCarrera(grupo.getCarrera());
             otro.setMaxMiembros((short) 10);
             when(miembroRepository.existsByGrupoIdAndUsuarioId(otro.getId(), invitado.getId())).thenReturn(true);
 

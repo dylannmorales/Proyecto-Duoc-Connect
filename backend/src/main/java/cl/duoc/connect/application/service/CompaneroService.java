@@ -62,7 +62,7 @@ public class CompaneroService {
 
     /**
      * Perfil de compañero de otro estudiante (HU-13/HU-14). Solo se muestra si el
-     * estudiante está activo, busca compañero y su visibilidad lo permite; en otro
+     * estudiante está activo, busca compañero y es de la misma carrera; en otro
      * caso se responde como no encontrado para no revelar perfiles ocultos.
      */
     @Transactional(readOnly = true)
@@ -121,9 +121,8 @@ public class CompaneroService {
         UsuarioEntity current = getCurrentUsuario();
         MatchingProfile currentProfile = buildMatchingProfile(current.getId(), current.getCarrera().getId());
 
-        UUID carreraId = current.getCarrera().getId();
         List<PerfilProyectoEntity> candidatos = perfilRepository.findCandidatos(current.getId()).stream()
-                .filter(p -> esVisibleParaUsuario(p, carreraId))
+                .filter(p -> AccesoPorCarrera.puedeAcceder(current, p.getUsuario().getCarrera().getId()))
                 .toList();
 
         return candidatos.stream()
@@ -147,15 +146,8 @@ public class CompaneroService {
         return perfilRepository.findByUsuarioIdWithUsuario(usuarioId)
                 .filter(p -> Boolean.TRUE.equals(p.getBuscandoCompanero()))
                 .filter(p -> !Boolean.FALSE.equals(p.getUsuario().getActivo()))
-                .filter(p -> esVisibleParaUsuario(p, current.getCarrera().getId()))
+                .filter(p -> AccesoPorCarrera.puedeAcceder(current, p.getUsuario().getCarrera().getId()))
                 .orElseThrow(() -> new EntityNotFoundException("Perfil de compañero no disponible"));
-    }
-
-    private boolean esVisibleParaUsuario(PerfilProyectoEntity perfil, UUID carreraActualId) {
-        if (perfil.getVisibilidad() == VisibilidadPerfil.PUBLICO) {
-            return true;
-        }
-        return perfil.getUsuario().getCarrera().getId().equals(carreraActualId);
     }
 
     private boolean cumpleFiltros(UUID usuarioId, UUID asignaturaId, UUID habilidadId) {
@@ -273,6 +265,9 @@ public class CompaneroService {
         for (UUID asignaturaId : unicos) {
             AsignaturaEntity asignatura = asignaturaRepository.findById(asignaturaId)
                     .orElseThrow(() -> new BusinessException("ASIGNATURA_NOT_FOUND", "Asignatura no encontrada"));
+
+            AccesoPorCarrera.validar(usuario, asignatura.getCarrera().getId(),
+                    "Solo puedes elegir asignaturas de tu carrera");
 
             UsuarioAsignaturaEntity entity = new UsuarioAsignaturaEntity();
             entity.setId(new UsuarioAsignaturaId(usuario.getId(), asignatura.getId()));

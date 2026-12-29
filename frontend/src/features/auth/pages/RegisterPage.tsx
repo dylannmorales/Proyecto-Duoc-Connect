@@ -103,6 +103,7 @@ export function RegisterPage() {
             value: carrera.id,
             label: carrera.nombre,
           }))}
+          hint="Elígela bien: después no podrás cambiarla. Verás compañeros, grupos, apuntes y preguntas de tu carrera."
           required
         />
 

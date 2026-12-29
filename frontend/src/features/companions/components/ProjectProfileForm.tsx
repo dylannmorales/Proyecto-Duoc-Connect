@@ -2,17 +2,16 @@ import { Combobox } from '@/shared/components/ui/Combobox';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { getCarreras, getHabilidades } from '@/features/auth/services/authService';
+import { getHabilidades } from '@/features/auth/services/authService';
 import { getAsignaturas } from '@/features/groups/services/groupsService';
 import type {
   DisponibilidadItem,
   NivelHabilidad,
   PerfilProyecto,
   UpdatePerfilProyectoPayload,
-  VisibilidadPerfil,
 } from '@/features/companions/types/companion.types';
 import { DIAS_SEMANA, HORARIO_PRESETS, NIVELES_HABILIDAD } from '@/features/companions/utils/constants';
-import { Button, Select, Textarea } from '@/shared/components/ui/FormControls';
+import { Button, Textarea } from '@/shared/components/ui/FormControls';
 
 interface ProjectProfileFormProps {
   perfil: PerfilProyecto;
@@ -67,8 +66,7 @@ export function ProjectProfileForm({ perfil, onSave, embedded = false }: Project
   const { user } = useAuth();
   const [bio, setBio] = useState(perfil.bio ?? '');
   const [buscando, setBuscando] = useState(perfil.buscandoCompanero);
-  const [visibilidad, setVisibilidad] = useState<VisibilidadPerfil>(perfil.visibilidad);
-  const [carreraId, setCarreraId] = useState(user?.carreraId ?? '');
+  const carreraId = user?.carreraId ?? '';
   const [selectedAsignaturas, setSelectedAsignaturas] = useState<string[]>(perfil.asignaturas.map((a) => a.id));
   const [selectedSkills, setSelectedSkills] = useState<Array<{ habilidadId: string; nivel: NivelHabilidad }>>(
     perfil.habilidades.map((h) => ({ habilidadId: h.id, nivel: h.nivel })),
@@ -76,7 +74,6 @@ export function ProjectProfileForm({ perfil, onSave, embedded = false }: Project
   const [disponibilidades, setDisponibilidades] = useState<DisponibilidadItem[]>(perfil.disponibilidades);
   const [loading, setLoading] = useState(false);
 
-  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras });
   const habilidadesQuery = useQuery({ queryKey: ['habilidades'], queryFn: getHabilidades });
   const asignaturasQuery = useQuery({
     queryKey: ['asignaturas', carreraId],
@@ -120,8 +117,11 @@ export function ProjectProfileForm({ perfil, onSave, embedded = false }: Project
       await onSave({
         bio: bio || undefined,
         buscandoCompanero: buscando,
-        visibilidad,
-        asignaturaIds: selectedAsignaturas,
+        visibilidad: 'SOLO_CARRERA',
+        // Descarta asignaturas de otra carrera que hayan quedado de antes.
+        asignaturaIds: asignaturasQuery.data
+          ? selectedAsignaturas.filter((id) => asignaturasQuery.data.some((a) => a.id === id))
+          : selectedAsignaturas,
         habilidades: selectedSkills,
         disponibilidades,
       });
@@ -141,11 +141,11 @@ export function ProjectProfileForm({ perfil, onSave, embedded = false }: Project
         </div>
       )}
 
-      <Section title="Disponibilidad para proyectos" description="Decide si apareces en las búsquedas y quién te puede ver.">
+      <Section title="Disponibilidad para proyectos" description="Decide si apareces en las búsquedas. Tu perfil solo lo ven estudiantes de tu carrera.">
         <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-gray-200 p-4 transition hover:border-gray-300">
           <span>
             <span className="block text-sm font-semibold text-gray-900">Estoy buscando compañero</span>
-            <span className="block text-xs text-gray-500">Otros estudiantes podrán encontrarte y verte en sus recomendaciones.</span>
+            <span className="block text-xs text-gray-500">Los estudiantes de tu carrera podrán encontrarte y verte en sus recomendaciones.</span>
           </span>
           <span className="relative inline-flex shrink-0">
             <input
@@ -158,31 +158,6 @@ export function ProjectProfileForm({ perfil, onSave, embedded = false }: Project
             <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5" />
           </span>
         </label>
-
-        <div>
-          <p className="field-label">Visibilidad del perfil</p>
-          <div className="inline-flex rounded-xl bg-gray-100 p-1" role="radiogroup" aria-label="Visibilidad del perfil">
-            {(
-              [
-                { value: 'SOLO_CARRERA', label: 'Solo mi carrera' },
-                { value: 'PUBLICO', label: 'Todas las carreras' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={visibilidad === opt.value}
-                onClick={() => setVisibilidad(opt.value)}
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                  visibilidad === opt.value ? 'bg-white text-gray-950 shadow-sm' : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </Section>
 
       <Section title="Sobre ti" description="Una presentación breve ayuda a que te contacten.">
@@ -209,14 +184,6 @@ export function ProjectProfileForm({ perfil, onSave, embedded = false }: Project
         ) : (
           <p className="text-sm text-gray-500">Aún no eliges asignaturas.</p>
         )}
-        <Select
-          label="Buscar asignaturas por carrera"
-          name="carreraFilter"
-          value={carreraId}
-          onChange={(e) => setCarreraId(e.target.value)}
-          options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
-          placeholder="Seleccionar carrera..."
-        />
         {carreraId && (
           <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto rounded-xl bg-gray-50 p-3">
             {asignaturasQuery.isLoading && <p className="text-sm text-gray-500">Cargando asignaturas...</p>}

@@ -16,6 +16,7 @@ public class AdminUsuarioResponse {
     private final UUID id;
     private final String nombre;
     private final String email;
+    private final UUID carreraId;
     private final String carreraNombre;
     private final String sedeNombre;
     private final RolUsuario rol;

@@ -80,8 +80,10 @@ export function GroupDetailPage() {
   if (!grupo) {
     return (
       <div className="card mx-auto max-w-md p-8 text-center">
-        <p className="text-lg font-semibold">Grupo no encontrado</p>
-        <p className="mt-1 text-sm text-gray-500">Puede que se haya eliminado o que el enlace no sea correcto.</p>
+        <p className="text-lg font-semibold">{getApiErrorMessage(grupoQuery.error, 'Grupo no encontrado')}</p>
+        <p className="mt-1 text-sm text-gray-500">
+          Puede que se haya eliminado, que el enlace no sea correcto o que no sea de tu carrera.
+        </p>
         <div className="mt-5">
           <BackButton to="/grupos" label="Ir a mis grupos" />
         </div>
