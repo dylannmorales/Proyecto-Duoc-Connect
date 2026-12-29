@@ -106,5 +106,7 @@ export async function invitarYResumir(grupoId: string, emails: string[]): Promis
   const yaMiembros = resultados.filter((r) => r.estado === 'YA_ES_MIEMBRO').length;
   const partes = [enviadas === 1 ? '1 invitación enviada por correo' : `${enviadas} invitaciones enviadas por correo`];
   if (yaMiembros > 0) partes.push(`${yaMiembros} ya ${yaMiembros === 1 ? 'era miembro' : 'eran miembros'}`);
+  const otraCarrera = resultados.filter((r) => r.estado === 'OTRA_CARRERA').length;
+  if (otraCarrera > 0) partes.push(`${otraCarrera} no se ${otraCarrera === 1 ? 'envió' : 'enviaron'} por ser de otra carrera`);
   return partes.join(' · ') + '.';
 }

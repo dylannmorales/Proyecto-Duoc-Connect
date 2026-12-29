@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Input } from '@/shared/components/ui/FormControls';
+import { getApiErrorMessage } from '@/shared/utils/errors';
 import type { Grupo } from '@/features/groups/types/group.types';
 
 interface JoinByCodeModalProps {
@@ -23,8 +24,8 @@ export function JoinByCodeModal({ open, onClose, onPreview, onJoin }: JoinByCode
     try {
       const grupo = await onPreview(codigo.trim().toUpperCase());
       setPreview(grupo);
-    } catch {
-      setError('Código inválido o grupo no encontrado');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Código inválido o grupo no encontrado'));
       setPreview(null);
     } finally {
       setLoading(false);

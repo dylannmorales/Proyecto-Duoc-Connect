@@ -31,13 +31,16 @@ export function NotesPage() {
   const [error, setError] = useState('');
   const [shareApunte, setShareApunte] = useState<Apunte | null>(null);
 
+  // El estudiante solo ve contenido de su carrera (lo aplica el backend); el administrador puede filtrar.
+  const esAdmin = user?.rol === 'ADMINISTRADOR';
+  const carreraAsignaturas = esAdmin ? carreraId : (user?.carreraId ?? '');
   const debouncedSearch = useDebounce(search, 300);
 
-  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras });
+  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras, enabled: esAdmin });
   const asignaturasQuery = useQuery({
-    queryKey: ['asignaturas', carreraId],
-    queryFn: () => getAsignaturas(carreraId),
-    enabled: !!carreraId,
+    queryKey: ['asignaturas', carreraAsignaturas],
+    queryFn: () => getAsignaturas(carreraAsignaturas),
+    enabled: !!carreraAsignaturas,
   });
 
   const apuntesQuery = useQuery({
@@ -84,7 +87,11 @@ export function NotesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Banco de apuntes"
-        description="Comparte, descarga y valora material académico en PDF."
+        description={
+          esAdmin
+            ? 'Comparte, descarga y valora material académico en PDF.'
+            : `Comparte, descarga y valora material en PDF de ${user?.carreraNombre ?? 'tu carrera'}.`
+        }
         icon={<IconBook className="h-6 w-6" />}
         actions={
           <>
@@ -99,7 +106,7 @@ export function NotesPage() {
         <FormAlert message={getApiErrorMessage(apuntesQuery.error, 'No se pudieron cargar los apuntes')} />
       )}
 
-      <div className="filter-bar grid gap-4 md:grid-cols-3">
+      <div className={`filter-bar grid gap-4 ${esAdmin ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
         <Input
           label="Buscar"
           name="q"
@@ -110,18 +117,20 @@ export function NotesPage() {
           }}
           placeholder="Título o descripción..."
         />
-        <Select
-          label="Carrera"
-          name="carreraId"
-          value={carreraId}
-          onChange={(e) => {
-            setCarreraId(e.target.value);
-            setAsignaturaId('');
-            setPage(0);
-          }}
-          options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
-          placeholder="Todas las carreras"
-        />
+        {esAdmin && (
+          <Select
+            label="Carrera"
+            name="carreraId"
+            value={carreraId}
+            onChange={(e) => {
+              setCarreraId(e.target.value);
+              setAsignaturaId('');
+              setPage(0);
+            }}
+            options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
+            placeholder="Todas las carreras"
+          />
+        )}
         <Select
           label="Asignatura"
           name="asignaturaId"
@@ -132,7 +141,7 @@ export function NotesPage() {
           }}
           options={(asignaturasQuery.data ?? []).map((a) => ({ value: a.id, label: a.nombre }))}
           placeholder="Todas las asignaturas"
-          disabled={!carreraId}
+          disabled={!carreraAsignaturas}
         />
       </div>
 

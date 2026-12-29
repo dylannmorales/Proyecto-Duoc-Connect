@@ -30,8 +30,22 @@ Surgieron después del backlog de Fase 1 (que llega hasta HU-17) y continúan su
 | HU-18 | Estudiante | Compartir un apunte mediante un vínculo que aparece en un modal | Desde la tarjeta o el detalle del apunte, "Compartir" abre un modal con el vínculo `/apuntes/{id}`, el botón "Copiar vínculo" y la opción de enviarlo por Gmail. Quien abre el vínculo con sesión iniciada ve el apunte y puede descargarlo y valorarlo; sin sesión se le pide iniciarla y luego vuelve al apunte. |
 | HU-19 | Creador o administrador del grupo | Editar el grupo de estudio | Quien creó el grupo (mientras siga siendo integrante) y el administrador del grupo ven "Editar" y puede cambiar nombre, descripción, carrera, asignatura, cupo y privacidad. El cupo no puede quedar bajo la cantidad de integrantes actuales y la asignatura debe ser de la carrera elegida. Un miembro sin esos permisos recibe 403. |
 | HU-20 | Miembro del grupo | Compartir el grupo mediante una invitación por correo | "Compartir" abre un modal donde se agregan correos `@duocuc.cl`, se ven las personas con acceso (nombre, correo y rol) y "Copiar vínculo". Cada invitado recibe un correo con el vínculo `/grupos/unirse/{código}`; si ya tiene cuenta, también una notificación. Los correos no institucionales se rechazan y los que ya son miembros se omiten, informando el resultado de cada uno. |
-| HU-21 | Estudiante | Ver el perfil de un compañero desde "Buscar compañeros" | Al hacer clic en una tarjeta de recomendación o de resultado se abre `/companeros/{id}` con bio, carrera, sede, semestre, asignaturas, habilidades, horarios y la compatibilidad conmigo. Solo se muestra si la persona busca compañero y su visibilidad lo permite; si no, aparece "Perfil no disponible". |
+| HU-21 | Estudiante | Ver el perfil de un compañero desde "Buscar compañeros" | Al hacer clic en una tarjeta de recomendación o de resultado se abre `/companeros/{id}` con bio, carrera, sede, semestre, asignaturas, habilidades, horarios y la compatibilidad conmigo. Solo se muestra si la persona busca compañero y es de mi misma carrera; si no, aparece "Perfil no disponible". |
 | HU-22 | Estudiante | Invitar a un compañero a mi grupo sin conocer su correo | En su perfil, "Invitar a mi grupo" permite elegir uno de mis grupos y escribir un mensaje opcional. La persona recibe una notificación y en `/invitaciones` acepta (entra al grupo, aunque sea privado, si hay cupo) o rechaza; quien invitó recibe la respuesta. No se puede invitar dos veces al mismo grupo, a quien ya es integrante ni a un grupo lleno, y el correo nunca se muestra. |
+
+### Acceso por carrera
+
+La carrera se elige al registrarse y el estudiante no puede cambiarla; si quedó mal asignada, la corrige un administrador en *Admin → Usuarios*. Cada estudiante ve y publica solo contenido de su carrera:
+
+| Sección | Regla para el estudiante |
+|---------|--------------------------|
+| Compañeros y perfiles | Solo personas de su carrera; las demás aparecen como no disponibles |
+| Apuntes | Busca, ve, descarga, valora, comparte y sube solo en su carrera, aunque tenga el vínculo de otro apunte |
+| Foro | Ve, pregunta, responde y vota solo en su carrera, incluida la temática general |
+| Grupos | Ve, crea y se une solo a los de su carrera, aunque tenga el código de otro |
+| Invitaciones y compartir | Se omite a quien ya tiene cuenta en otra carrera (`OTRA_CARRERA`) |
+
+El administrador ve todas las carreras. Si corrige la carrera de alguien, esa persona conserva sus grupos, apuntes y preguntas anteriores, y se quitan de su perfil las asignaturas de la carrera antigua.
 
 ## Pruebas e integración continua
 
@@ -178,9 +192,9 @@ Base: `/api/v1`
 | POST | `/auth/forgot-password` | Solicitar recuperación |
 | POST | `/auth/reset-password` | Restablecer contraseña |
 | GET | `/usuarios/me` | Mi perfil |
-| PUT | `/usuarios/me` | Actualizar mi perfil |
+| PUT | `/usuarios/me` | Actualizar mi perfil (un estudiante no puede cambiar su carrera: 403 `CARRERA_BLOQUEADA`) |
 | POST | `/usuarios/me/foto` | Subir foto (JPG, PNG o WebP, máx. 2 MB) |
-| GET | `/usuarios/{id}` | Perfil público |
+| GET | `/usuarios/{id}` | Perfil de otro estudiante de mi carrera (requiere sesión) |
 | GET | `/catalogos/carreras`, `/catalogos/sedes`, `/catalogos/asignaturas?carreraId=`, `/catalogos/habilidades` | Catálogos |
 | GET | `/status` | Estado de la aplicación |
 | GET / POST | `/grupos` | Listar (con filtros) / crear grupo (puede incluir correos a invitar) |
@@ -200,7 +214,7 @@ Base: `/api/v1`
 | POST | `/apuntes/{id}/compartir` | Compartir por correo: `{ "emails": [...], "mensaje": "..." }` (solo `@duocuc.cl`; notifica a quien ya tiene cuenta) |
 | GET / PUT | `/companeros/perfil` | Mi perfil de compañero: bio, visibilidad, asignaturas, habilidades y horarios |
 | GET | `/companeros/recomendaciones`, `/companeros/buscar?asignaturaId=&habilidadId=` | Compañeros ordenados por compatibilidad (carrera 25, asignaturas 30, horario 25, habilidades complementarias 20) |
-| GET | `/companeros/{usuarioId}/perfil` | Perfil de compañero de otro estudiante (respeta su visibilidad) |
+| GET | `/companeros/{usuarioId}/perfil` | Perfil de compañero de otro estudiante (solo de mi carrera) |
 | GET | `/companeros/{usuarioId}/grupos-invitables` | Mis grupos, indicando a cuáles puedo invitar a ese compañero |
 | POST | `/companeros/{usuarioId}/invitaciones` | Invitar a un compañero a uno de mis grupos: `{ "grupoId": "...", "mensaje": "..." }`. Le llega una notificación; no se usa ni se muestra su correo |
 | GET | `/invitaciones` | Invitaciones pendientes que recibí |
@@ -212,6 +226,7 @@ Base: `/api/v1`
 | POST | `/foro/preguntas/{id}/votos`, `/foro/respuestas/{id}/votos` | Votar / quitar voto (no el propio) |
 | POST | `/foro/respuestas/{id}/aceptar` | Aceptar o quitar la solución (solo el autor de la pregunta) |
 | GET | `/admin/stats`, `/admin/usuarios` | Solo administrador: estadísticas y usuarios |
+| PATCH | `/admin/usuarios/{id}/carrera` | Solo administrador: corregir la carrera de un usuario: `{ "carreraId": "..." }` |
 | PATCH | `/admin/usuarios/{id}/rol`, `/admin/usuarios/{id}/estado` | Solo administrador: cambiar rol y activar o desactivar |
 | GET, PATCH, DELETE | `/admin/apuntes`, `/admin/foro/preguntas`, `/admin/foro/respuestas`, `/admin/grupos`, `/admin/mensajes` (y `/{id}`) | Solo administrador: listar, editar y eliminar contenido |
 | GET | `/admin/apuntes/{id}/descargar` | Solo administrador: descargar un PDF para revisarlo (no suma descargas) |

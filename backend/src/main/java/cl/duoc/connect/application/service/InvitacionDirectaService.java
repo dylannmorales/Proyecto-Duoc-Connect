@@ -57,7 +57,7 @@ public class InvitacionDirectaService {
 
         return miembroRepository.findByUsuarioIdWithGrupo(actual.getId()).stream()
                 .map(GrupoMiembroEntity::getGrupo)
-                .map(grupo -> toGrupoInvitable(grupo, companero.getId()))
+                .map(grupo -> toGrupoInvitable(grupo, companero))
                 .toList();
     }
 
@@ -73,7 +73,7 @@ public class InvitacionDirectaService {
             throw new BusinessException("NOT_MEMBER", "Solo puedes invitar a grupos de los que eres integrante");
         }
 
-        Impedimento impedimento = impedimento(grupo, invitado.getId());
+        Impedimento impedimento = impedimento(grupo, invitado);
         if (impedimento != null) {
             throw new BusinessException(impedimento.code(), impedimento.motivo());
         }
@@ -106,6 +106,8 @@ public class InvitacionDirectaService {
         GrupoEstudioEntity grupo = invitacion.getGrupo();
 
         if (!miembroRepository.existsByGrupoIdAndUsuarioId(grupo.getId(), usuario.getId())) {
+            AccesoPorCarrera.validar(usuario, grupo.getCarrera().getId(),
+                    "Este grupo es de otra carrera. Puedes rechazar la invitación.");
             if (miembroRepository.countByGrupoId(grupo.getId()) >= grupo.getMaxMiembros()) {
                 throw new BusinessException("GROUP_FULL",
                         "El grupo se llenó antes de que respondieras. Puedes rechazar la invitación.");
@@ -153,8 +155,8 @@ public class InvitacionDirectaService {
         return invitacion;
     }
 
-    private GrupoInvitableResponse toGrupoInvitable(GrupoEstudioEntity grupo, UUID companeroId) {
-        Impedimento impedimento = impedimento(grupo, companeroId);
+    private GrupoInvitableResponse toGrupoInvitable(GrupoEstudioEntity grupo, UsuarioEntity companero) {
+        Impedimento impedimento = impedimento(grupo, companero);
         return GrupoInvitableResponse.builder()
                 .grupoId(grupo.getId())
                 .nombre(grupo.getNombre())
@@ -166,7 +168,11 @@ public class InvitacionDirectaService {
     }
 
     /** null si se puede invitar al compañero a este grupo. */
-    private Impedimento impedimento(GrupoEstudioEntity grupo, UUID companeroId) {
+    private Impedimento impedimento(GrupoEstudioEntity grupo, UsuarioEntity companero) {
+        UUID companeroId = companero.getId();
+        if (!AccesoPorCarrera.puedeAcceder(companero, grupo.getCarrera().getId())) {
+            return new Impedimento(AccesoPorCarrera.CODIGO, "El grupo es de otra carrera");
+        }
         if (miembroRepository.existsByGrupoIdAndUsuarioId(grupo.getId(), companeroId)) {
             return new Impedimento("ALREADY_MEMBER", "Ya es integrante de este grupo");
         }

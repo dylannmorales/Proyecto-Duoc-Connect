@@ -75,9 +75,9 @@ class GrupoServiceTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(grupoService, "frontendUrl", "http://localhost:5173");
-        admin = TestData.usuario("Admin Grupo");
-        miembro = TestData.usuario("Miembro Grupo");
         carrera = TestData.carrera("Ingeniería en Informática");
+        admin = TestData.usuario("Admin Grupo", carrera);
+        miembro = TestData.usuario("Miembro Grupo", carrera);
 
         grupo = new GrupoEstudioEntity();
         grupo.setId(UUID.randomUUID());
@@ -261,7 +261,7 @@ class GrupoServiceTest {
         @DisplayName("Envía el correo con el vínculo y notifica in-app si el invitado ya está registrado")
         void invitaYNotifica() {
             TestData.loginComo(miembro);
-            UsuarioEntity registrado = TestData.usuario("Invitada Registrada");
+            UsuarioEntity registrado = TestData.usuario("Invitada Registrada", carrera);
             when(usuarioRepository.findByEmailIgnoreCase(registrado.getEmail())).thenReturn(Optional.of(registrado));
             when(usuarioRepository.findByEmailIgnoreCase("nuevo.alumno@duocuc.cl")).thenReturn(Optional.empty());
 

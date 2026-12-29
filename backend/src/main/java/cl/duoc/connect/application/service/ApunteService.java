@@ -82,6 +82,7 @@ public class ApunteService {
         if (!carreraRepository.existsById(carreraId)) {
             throw new BusinessException("CARRERA_NOT_FOUND", "Carrera no encontrada");
         }
+        AccesoPorCarrera.validar(usuario, carreraId, "Solo puedes subir apuntes de tu carrera");
 
         AsignaturaEntity asignatura = asignaturaRepository.findByIdWithCarrera(asignaturaId)
                 .orElseThrow(() -> new BusinessException("ASIGNATURA_NOT_FOUND", "Asignatura no encontrada"));
@@ -118,18 +119,20 @@ public class ApunteService {
             int page,
             int size) {
 
+        UsuarioEntity usuario = getCurrentUsuario();
+        UUID carreraVisible = AccesoPorCarrera.carreraParaBuscar(usuario, carreraId);
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         String query = StringUtils.hasText(q) ? q.trim() : null;
 
         Page<ApunteEntity> result = query == null
-                ? apunteRepository.buscarApuntes(carreraId, asignaturaId, pageable)
-                : apunteRepository.buscarApuntesConTexto(carreraId, asignaturaId, query, pageable);
+                ? apunteRepository.buscarApuntes(carreraVisible, asignaturaId, pageable)
+                : apunteRepository.buscarApuntesConTexto(carreraVisible, asignaturaId, query, pageable);
 
         Map<UUID, Short> misValoraciones = result.isEmpty()
                 ? Map.of()
                 : valoracionRepository
                         .findByUsuarioIdAndApunteIdIn(
-                                getCurrentUsuarioId(),
+                                usuario.getId(),
                                 result.getContent().stream().map(ApunteEntity::getId).toList())
                         .stream()
                         .collect(Collectors.toMap(v -> v.getApunte().getId(), ValoracionApunteEntity::getPuntuacion));
@@ -150,8 +153,9 @@ public class ApunteService {
 
     @Transactional(readOnly = true)
     public ApunteResponse obtenerApunte(UUID id) {
-        ApunteEntity apunte = findApunteWithDetails(id);
-        Short miValoracion = valoracionRepository.findByApunteIdAndUsuarioId(id, getCurrentUsuarioId())
+        UsuarioEntity usuario = getCurrentUsuario();
+        ApunteEntity apunte = findApunteAccesible(id, usuario);
+        Short miValoracion = valoracionRepository.findByApunteIdAndUsuarioId(id, usuario.getId())
                 .map(ValoracionApunteEntity::getPuntuacion)
                 .orElse(null);
         return apunteMapper.toResponse(apunte, miValoracion);
@@ -159,7 +163,7 @@ public class ApunteService {
 
     @Transactional
     public ApunteDescarga descargarApunte(UUID id) {
-        ApunteEntity apunte = findApunteWithDetails(id);
+        ApunteEntity apunte = findApunteAccesible(id, getCurrentUsuario());
         Resource resource = fileStoragePort.loadAsResource(apunte.getArchivoUrl());
         apunteRepository.incrementarDescargas(id);
         return new ApunteDescarga(resource, apunte.getNombreArchivo());
@@ -167,8 +171,8 @@ public class ApunteService {
 
     @Transactional
     public ApunteResponse valorarApunte(UUID id, short puntuacion) {
-        ApunteEntity apunte = findApunteWithDetails(id);
         UsuarioEntity usuario = getCurrentUsuario();
+        ApunteEntity apunte = findApunteAccesible(id, usuario);
 
         if (apunte.getUsuario().getId().equals(usuario.getId())) {
             throw new BusinessException("RATING_OWN_NOTE", "No puedes valorar tu propio apunte");
@@ -195,12 +199,6 @@ public class ApunteService {
         return apunteMapper.toResponse(apunte, puntuacion);
     }
 
-    private UUID getCurrentUsuarioId() {
-        return ((UserPrincipal) SecurityContextHolder.getContext()
-                .getAuthentication()
-                .getPrincipal()).getId();
-    }
-
     /**
      * Comparte el apunte por correo institucional (estilo "Compartir" de Google Drive). Si el
      * destinatario está registrado, además recibe una notificación in-app con el enlace.
@@ -208,7 +206,8 @@ public class ApunteService {
     @Transactional
     public List<InvitacionResponse> compartirPorCorreo(UUID apunteId, List<String> emails, String mensaje) {
         UsuarioEntity remitente = getCurrentUsuario();
-        ApunteEntity apunte = findApunteWithDetails(apunteId);
+        ApunteEntity apunte = findApunteAccesible(apunteId, remitente);
+        UUID carreraId = apunte.getCarrera().getId();
         String link = frontendUrl + "/apuntes/" + apunte.getId();
         String nota = StringUtils.hasText(mensaje) ? mensaje.trim() : null;
 
@@ -225,9 +224,13 @@ public class ApunteService {
                 resultados.add(InvitacionResponse.invalido(email));
                 continue;
             }
+            Optional<UsuarioEntity> registrado = usuarioRepository.findByEmailIgnoreCase(email);
+            if (registrado.filter(u -> !AccesoPorCarrera.puedeAcceder(u, carreraId)).isPresent()) {
+                resultados.add(InvitacionResponse.otraCarrera(email));
+                continue;
+            }
             emailPort.sendNoteShareEmail(
                     email, apunte.getTitulo(), apunte.getAsignatura().getNombre(), remitente.getNombre(), link, nota);
-            Optional<UsuarioEntity> registrado = usuarioRepository.findByEmailIgnoreCase(email);
             registrado
                     .filter(u -> !u.getId().equals(remitente.getId()))
                     .ifPresent(u -> notificacionService.notificarApunteCompartido(
@@ -237,9 +240,14 @@ public class ApunteService {
         return resultados;
     }
 
-    private ApunteEntity findApunteWithDetails(UUID id) {
-        return apunteRepository.findByIdWithDetails(id)
+    /** El autor conserva el acceso a sus apuntes aunque un administrador le haya corregido la carrera. */
+    private ApunteEntity findApunteAccesible(UUID id, UsuarioEntity usuario) {
+        ApunteEntity apunte = apunteRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new EntityNotFoundException("Apunte no encontrado"));
+        if (!apunte.getUsuario().getId().equals(usuario.getId())) {
+            AccesoPorCarrera.validar(usuario, apunte.getCarrera().getId(), "Este apunte es de otra carrera");
+        }
+        return apunte;
     }
 
     private UsuarioEntity getCurrentUsuario() {

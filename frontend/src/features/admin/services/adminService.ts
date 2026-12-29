@@ -34,6 +34,13 @@ export async function updateUsuarioRol(id: string, rol: RolUsuario): Promise<Adm
   return data.data;
 }
 
+export async function updateUsuarioCarrera(id: string, carreraId: string): Promise<AdminUsuario> {
+  const { data } = await apiClient.patch<ApiResponse<AdminUsuario>>(`/admin/usuarios/${id}/carrera`, {
+    carreraId,
+  });
+  return data.data;
+}
+
 export async function updateUsuarioEstado(id: string, activo: boolean): Promise<AdminUsuario> {
   const { data } = await apiClient.patch<ApiResponse<AdminUsuario>>(
     `/admin/usuarios/${id}/estado`,
