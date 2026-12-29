@@ -33,7 +33,7 @@ API REST y servidor de chat en tiempo real de Duoc Connect. Este documento expli
 | Almacenamiento | Disco local o AWS S3 (SDK v2) | 2.29.52 | Fotos, imágenes del foro y PDF de apuntes |
 | Documentación API | springdoc-openapi (Swagger UI) | 2.6.0 | `http://localhost:8080/swagger-ui.html` |
 | Utilidades | Lombok | — | Getters/setters, builders, inyección por constructor |
-| Pruebas | JUnit 5, Mockito, AssertJ, H2, JaCoCo | — | 140 pruebas unitarias, 70,4 % de líneas cubiertas |
+| Pruebas | JUnit 5, Mockito, AssertJ, H2, JaCoCo | — | 165 pruebas unitarias y 66 de integración, 96,6 % de líneas cubiertas |
 
 Tamaño: unas **8.600 líneas de Java** en 162 archivos, **11 controladores REST + 1 de WebSocket**, **11 servicios** de aplicación y **19 repositorios**.
 
@@ -541,7 +541,7 @@ Propiedades principales (`src/main/resources/application.yml`):
 
 ## 11. Pruebas y calidad
 
-**140 pruebas unitarias** (JUnit 5 + Mockito + AssertJ). Los servicios se prueban **aislados**: los repositorios y puertos se reemplazan por *mocks*, así cada prueba verifica solo una regla de negocio y corre en milisegundos.
+**165 pruebas unitarias** (JUnit 5 + Mockito + AssertJ). Los servicios se prueban **aislados**: los repositorios y puertos se reemplazan por *mocks*, así cada prueba verifica solo una regla de negocio y corre en milisegundos.
 
 | Clase de prueba | Pruebas | Qué cubre |
 |-----------------|---------|-----------|
@@ -560,7 +560,21 @@ Propiedades principales (`src/main/resources/application.yml`):
 | `RestriccionPorCarreraTest` | 25 | Carrera bloqueada, corrección por el administrador y acceso solo a la propia carrera en toda la app |
 | `DuocConnectApplicationTests` | 1 | El contexto de Spring arranca con H2 |
 
-- **Cobertura:** JaCoCo genera `target/site/jacoco/index.html` (**70,4 % de líneas**).
+**66 pruebas de integración** (`integration/`) recorren la petición completa contra PostgreSQL: seguridad, validación, servicio, SQL y migraciones. Se omiten si no se define `TEST_POSTGRES_URL`; en [docs/pruebas.md](../docs/pruebas.md) está cómo ejecutarlas.
+
+| Clase de prueba | Pruebas | Qué cubre |
+|-----------------|---------|-----------|
+| `GruposIntegrationTest` | 13 | Ciclo de vida del grupo, cupos, códigos, chat e invitaciones por correo y directas |
+| `AdminIntegrationTest` | 10 | Permisos del panel, roles, moderación y borrados en cascada |
+| `AuthIntegrationTest` | 10 | Registro, login, refresh, recuperación de contraseña |
+| `ForoIntegrationTest` | 8 | Preguntas, respuestas, votos, solución y notificaciones |
+| `ApuntesIntegrationTest` | 7 | Subida, descarga, búsqueda y valoración |
+| `PerfilYCatalogoIntegrationTest` | 7 | Perfil, foto y catálogos |
+| `CompanerosIntegrationTest` | 5 | Perfil de compañero, búsqueda y horarios |
+| `ChatWebSocketIntegrationTest` | 3 | Chat con conexiones STOMP reales |
+| `DatosInicialesIntegrationTest` | 3 | Creación del administrador y datos de demostración |
+
+- **Cobertura:** JaCoCo genera `target/site/jacoco/index.html` (**96,6 % de líneas** con PostgreSQL).
 - **Integración continua:** GitHub Actions ejecuta las pruebas en cada *push* y *pull request* y publica el resumen de cobertura (`.github/workflows/ci.yml`).
 - Para ejecutarlas sin instalar Java ni Maven, desde la raíz del repo:
 
@@ -602,7 +616,7 @@ backend/
     │   └── resources/
     │       ├── application.yml, application-dev.yml, application-prod.yml
     │       └── db/migration/        # V1 a V9 (Flyway)
-    └── test/                        # 140 pruebas unitarias
+    └── test/                        # 165 pruebas unitarias
 ```
 
 ---

@@ -1,0 +1,16 @@
+# Pruebas de integración: PostgreSQL real con las migraciones de Flyway, igual que en producción.
+# Se usa junto al perfil "test". La base debe ser exclusiva para pruebas, porque quedan datos en ella.
+spring:
+  datasource:
+    url: ${TEST_POSTGRES_URL}
+    username: ${TEST_POSTGRES_USER:duoc}
+    password: ${TEST_POSTGRES_PASSWORD:duoc_secret}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  flyway:
+    enabled: true

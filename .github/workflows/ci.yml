@@ -9,8 +9,27 @@ on:
 
 jobs:
   backend:
-    name: Backend (pruebas unitarias y cobertura)
+    name: Backend (pruebas y cobertura)
     runs-on: ubuntu-latest
+    # Base solo para las pruebas de integración; se crea y se borra en cada ejecución.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: duoc_connect_test
+          POSTGRES_USER: duoc
+          POSTGRES_PASSWORD: duoc_secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U duoc -d duoc_connect_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/duoc_connect_test
+      TEST_POSTGRES_USER: duoc
+      TEST_POSTGRES_PASSWORD: duoc_secret
     defaults:
       run:
         working-directory: backend
@@ -21,7 +40,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Pruebas unitarias
+      - name: Pruebas unitarias y de integración
         run: mvn -B test
       - name: Resumen de cobertura
         if: always()
@@ -45,7 +64,7 @@ jobs:
             backend/target/surefire-reports
 
   frontend:
-    name: Frontend (tipos, lint y build)
+    name: Frontend (pruebas, tipos, lint y build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -60,5 +79,23 @@ jobs:
       - run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Pruebas y cobertura
+        run: npm run test:coverage
+      - name: Resumen de cobertura
+        if: always()
+        run: |
+          node >> "$GITHUB_STEP_SUMMARY" <<'JS'
+          const { total } = JSON.parse(require('fs').readFileSync('coverage/coverage-summary.json', 'utf8'));
+          console.log('### Cobertura del frontend (Vitest)\n\n| Métrica | Cubierto | Total | % |\n|---|---|---|---|');
+          for (const [k, nombre] of [['lines', 'Líneas'], ['branches', 'Ramas'], ['functions', 'Funciones']]) {
+            console.log(`| ${nombre} | ${total[k].covered} | ${total[k].total} | ${total[k].pct.toFixed(1)} % |`);
+          }
+          JS
+      - name: Guardar reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-cobertura-frontend
+          path: frontend/coverage
       - name: Tipos y build
         run: npm run build
