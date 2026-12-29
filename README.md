@@ -60,7 +60,7 @@ flowchart LR
 
 ## Pruebas
 
-Cada push y pull request ejecuta en GitHub Actions las pruebas del backend (JUnit 5 y Mockito) con su reporte de cobertura JaCoCo, y el lint, los tipos y el build del frontend. La cobertura de cada ejecución aparece en el resumen de la pestaña [Actions](https://github.com/dylannmorales/Proyecto-Duoc-Connect/actions).
+Cada push y pull request ejecuta en GitHub Actions las pruebas del backend (JUnit 5, Mockito y PostgreSQL) y del frontend (Vitest y Testing Library), el lint, los tipos y el build. La cobertura de cada ejecución aparece en el resumen de la pestaña [Actions](https://github.com/dylannmorales/Proyecto-Duoc-Connect/actions); las cifras y cómo ejecutarlas están en [docs/pruebas.md](docs/pruebas.md).
 
 ## Equipo
 
