@@ -60,12 +60,7 @@ flowchart LR
 
 ## Pruebas
 
-| | Pruebas | Líneas cubiertas | Ramas cubiertas |
-|---|---|---|---|
-| Backend (JUnit 5, Mockito, PostgreSQL y WebSocket reales) | 206 | 96,6 % | 81,7 % |
-| Frontend (Vitest y Testing Library) | 143 | 96,2 % | 91,3 % |
-
-Cada push y pull request las ejecuta en GitHub Actions, junto con el lint, los tipos y el build, y publica la cobertura en el resumen de la pestaña *Actions*. Qué cubre cada nivel y cómo ejecutarlas está en [docs/pruebas.md](docs/pruebas.md).
+Cada push y pull request ejecuta en GitHub Actions las pruebas del backend (JUnit 5, Mockito y PostgreSQL) y del frontend (Vitest y Testing Library), el lint, los tipos y el build. La cobertura de cada ejecución aparece en el resumen de la pestaña [Actions](https://github.com/dylannmorales/Proyecto-Duoc-Connect/actions); las cifras y cómo ejecutarlas están en [docs/pruebas.md](docs/pruebas.md).
 
 ## Equipo
 
