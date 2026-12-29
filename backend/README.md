@@ -558,7 +558,6 @@ Propiedades principales (`src/main/resources/application.yml`):
 | `ApunteServiceTest` | 5 | Subida, valoración y sus restricciones |
 | `MatchingServiceTest` | 5 | Cálculo del puntaje de compatibilidad |
 | `RestriccionPorCarreraTest` | 25 | Carrera bloqueada, corrección por el administrador y acceso solo a la propia carrera en toda la app |
-| `RestriccionPorCarreraTest` | 25 | Carrera bloqueada y contenido visible solo para la propia carrera |
 | `DuocConnectApplicationTests` | 1 | El contexto de Spring arranca con H2 |
 
 **66 pruebas de integración** (`integration/`) recorren la petición completa contra PostgreSQL: seguridad, validación, servicio, SQL y migraciones. Se omiten si no se define `TEST_POSTGRES_URL`; en [docs/pruebas.md](../docs/pruebas.md) está cómo ejecutarlas.
