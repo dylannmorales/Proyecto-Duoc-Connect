@@ -39,9 +39,9 @@ Base: `/api/v1`
 | POST | `/auth/forgot-password` | Solicitar recuperación |
 | POST | `/auth/reset-password` | Restablecer contraseña |
 | GET | `/usuarios/me` | Mi perfil |
-| PUT | `/usuarios/me` | Actualizar mi perfil |
+| PUT | `/usuarios/me` | Actualizar mi perfil (un estudiante no puede cambiar su carrera: 403 `CARRERA_BLOQUEADA`) |
 | POST | `/usuarios/me/foto` | Subir foto (JPG, PNG o WebP, máx. 2 MB) |
-| GET | `/usuarios/{id}` | Perfil público |
+| GET | `/usuarios/{id}` | Perfil de otro estudiante de mi carrera (requiere sesión) |
 | GET | `/catalogos/carreras`, `/catalogos/sedes`, `/catalogos/asignaturas?carreraId=`, `/catalogos/habilidades` | Catálogos |
 | GET | `/status` | Estado de la aplicación |
 | GET / POST | `/grupos` | Listar (con filtros) / crear grupo (puede incluir correos a invitar) |
@@ -61,7 +61,7 @@ Base: `/api/v1`
 | POST | `/apuntes/{id}/compartir` | Compartir por correo: `{ "emails": [...], "mensaje": "..." }` (solo `@duocuc.cl`; notifica a quien ya tiene cuenta) |
 | GET / PUT | `/companeros/perfil` | Mi perfil de compañero: bio, visibilidad, asignaturas, habilidades y horarios |
 | GET | `/companeros/recomendaciones`, `/companeros/buscar?asignaturaId=&habilidadId=` | Compañeros ordenados por compatibilidad (carrera 25, asignaturas 30, horario 25, habilidades complementarias 20) |
-| GET | `/companeros/{usuarioId}/perfil` | Perfil de compañero de otro estudiante (respeta su visibilidad) |
+| GET | `/companeros/{usuarioId}/perfil` | Perfil de compañero de otro estudiante (solo de mi carrera) |
 | GET | `/companeros/{usuarioId}/grupos-invitables` | Mis grupos, indicando a cuáles puedo invitar a ese compañero |
 | POST | `/companeros/{usuarioId}/invitaciones` | Invitar a un compañero a uno de mis grupos: `{ "grupoId": "...", "mensaje": "..." }`. Le llega una notificación; no se usa ni se muestra su correo |
 | GET | `/invitaciones` | Invitaciones pendientes que recibí |
@@ -74,6 +74,7 @@ Base: `/api/v1`
 | POST | `/foro/respuestas/{id}/aceptar` | Aceptar o quitar la solución (solo el autor de la pregunta) |
 | GET | `/admin/stats`, `/admin/usuarios` | Solo administrador: estadísticas y usuarios |
 | PATCH | `/admin/usuarios/{id}/rol`, `/admin/usuarios/{id}/estado` | Solo administrador: cambiar rol y activar o desactivar |
+| PATCH | `/admin/usuarios/{id}/carrera` | Solo administrador: corregir la carrera de un usuario: `{ "carreraId": "..." }` |
 | GET, PATCH, DELETE | `/admin/apuntes`, `/admin/foro/preguntas`, `/admin/foro/respuestas`, `/admin/grupos`, `/admin/mensajes` (y `/{id}`) | Solo administrador: listar, editar y eliminar contenido |
 | GET | `/admin/apuntes/{id}/descargar` | Solo administrador: descargar un PDF para revisarlo (no suma descargas) |
 | GET, DELETE | `/admin/fotos-perfil`, `/admin/fotos-perfil/{usuarioId}` | Solo administrador: revisar y eliminar fotos de perfil |

@@ -131,13 +131,14 @@ export function EmailChipsInput({
 
 interface ResultadoInvitacion {
   email: string;
-  estado: 'ENVIADA' | 'YA_ES_MIEMBRO' | 'INVALIDO';
+  estado: 'ENVIADA' | 'YA_ES_MIEMBRO' | 'OTRA_CARRERA' | 'INVALIDO';
   mensaje: string;
 }
 
 const estilos: Record<ResultadoInvitacion['estado'], string> = {
   ENVIADA: 'bg-green-50 text-green-700',
   YA_ES_MIEMBRO: 'bg-gray-100 text-gray-600',
+  OTRA_CARRERA: 'bg-amber-50 text-amber-800',
   INVALIDO: 'bg-red-50 text-red-700',
 };
 

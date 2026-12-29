@@ -75,7 +75,6 @@ export interface RegisterPayload {
 
 export interface UpdateProfilePayload {
   nombre: string;
-  carreraId: string;
   sedeId: string;
   semestre: number;
 }

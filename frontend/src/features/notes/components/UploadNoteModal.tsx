@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { getCarreras } from '@/features/auth/services/authService';
+import { CarreraField } from '@/features/auth/components/CarreraField';
 import { getAsignaturas } from '@/features/groups/services/groupsService';
 import type { UploadApuntePayload } from '@/features/notes/types/note.types';
 import { Input, Select, Textarea } from '@/shared/components/ui/FormControls';
@@ -33,7 +33,6 @@ export function UploadNoteModal({ open, onClose, onSubmit }: UploadNoteModalProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras });
   const asignaturasQuery = useQuery({
     queryKey: ['asignaturas', carreraId],
     queryFn: () => getAsignaturas(carreraId),
@@ -90,7 +89,7 @@ export function UploadNoteModal({ open, onClose, onSubmit }: UploadNoteModalProp
     <FormModal
       open={open}
       title="Subir apunte"
-      subtitle="Comparte tu material para que otros estudiantes lo descarguen y valoren."
+      subtitle="Comparte tu material para que los estudiantes de tu carrera lo descarguen y valoren."
       icon={<IconBook className="h-5 w-5" />}
       onClose={cerrar}
       onSubmit={handleSubmit}
@@ -141,19 +140,15 @@ export function UploadNoteModal({ open, onClose, onSubmit }: UploadNoteModalProp
         />
       </FormSection>
 
-      <FormSection title="Clasificación" description="Así otros lo encuentran al filtrar por carrera y asignatura.">
+      <FormSection title="Clasificación" description="Así otros lo encuentran al filtrar por asignatura.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="Carrera"
-            name="carreraId"
+          <CarreraField
             value={carreraId}
-            onChange={(e) => {
-              setCarreraId(e.target.value);
+            onChange={(id) => {
+              setCarreraId(id);
               setAsignaturaId('');
             }}
-            options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
             error={errores.carrera}
-            required
           />
           <Select
             label="Asignatura"

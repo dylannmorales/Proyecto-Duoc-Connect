@@ -7,8 +7,7 @@ import type {
   AdminPregunta,
   AdminRespuesta,
 } from '@/features/admin/types/admin.types';
-import type { VisibilidadPerfil } from '@/features/companions/types/companion.types';
-import { Button, Input, Select } from '@/shared/components/ui/FormControls';
+import { Button, Input } from '@/shared/components/ui/FormControls';
 
 type EditType =
   | 'apunte'
@@ -61,9 +60,6 @@ export function AdminEditModal({ item, open, onClose, onSave }: AdminEditModalPr
   const [buscandoCompanero, setBuscandoCompanero] = useState(
     type === 'perfilProyecto' ? (data as AdminPerfilProyecto).buscandoCompanero : false,
   );
-  const [visibilidad, setVisibilidad] = useState<VisibilidadPerfil>(
-    type === 'perfilProyecto' ? (data as AdminPerfilProyecto).visibilidad : 'SOLO_CARRERA',
-  );
 
   if (!open) return null;
 
@@ -80,7 +76,7 @@ export function AdminEditModal({ item, open, onClose, onSave }: AdminEditModalPr
       } else if (type === 'grupo') {
         await onSave({ nombre, descripcion });
       } else {
-        await onSave({ bio, buscandoCompanero, visibilidad });
+        await onSave({ bio, buscandoCompanero });
       }
       onClose();
     } finally {
@@ -182,16 +178,6 @@ export function AdminEditModal({ item, open, onClose, onSave }: AdminEditModalPr
                 />
                 Buscando compañero
               </label>
-              <Select
-                label="Visibilidad"
-                name="visibilidad"
-                value={visibilidad}
-                onChange={(e) => setVisibilidad(e.target.value as VisibilidadPerfil)}
-                options={[
-                  { value: 'PUBLICO', label: 'Público' },
-                  { value: 'SOLO_CARRERA', label: 'Solo mi carrera' },
-                ]}
-              />
             </>
           )}
 

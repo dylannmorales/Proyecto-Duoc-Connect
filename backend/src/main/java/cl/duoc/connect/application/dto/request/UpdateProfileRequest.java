@@ -18,7 +18,7 @@ public class UpdateProfileRequest {
     @Size(max = 150, message = "El nombre no puede superar 150 caracteres")
     private String nombre;
 
-    @NotNull(message = "La carrera es obligatoria")
+    /** Opcional. Un estudiante no puede cambiarla: si viene, debe ser la que ya tiene. */
     private UUID carreraId;
 
     @NotNull(message = "La sede es obligatoria")

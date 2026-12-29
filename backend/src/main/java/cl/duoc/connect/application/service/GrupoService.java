@@ -13,6 +13,7 @@ import cl.duoc.connect.application.dto.response.SalidaGrupoResponse;
 import cl.duoc.connect.application.mapper.GrupoMapper;
 import cl.duoc.connect.application.port.out.EmailPort;
 import cl.duoc.connect.domain.enums.RolGrupo;
+import cl.duoc.connect.domain.enums.RolUsuario;
 import cl.duoc.connect.domain.exception.BusinessException;
 import cl.duoc.connect.domain.exception.EntityNotFoundException;
 import cl.duoc.connect.infrastructure.persistence.entity.AsignaturaEntity;
@@ -79,6 +80,7 @@ public class GrupoService {
 
         CarreraEntity carrera = carreraRepository.findById(request.getCarreraId())
                 .orElseThrow(() -> new BusinessException("CARRERA_NOT_FOUND", "Carrera no encontrada"));
+        AccesoPorCarrera.validar(creador, carrera.getId(), "Solo puedes crear grupos de tu carrera");
 
         AsignaturaEntity asignatura = null;
         if (request.getAsignaturaId() != null) {
@@ -107,13 +109,17 @@ public class GrupoService {
 
     @Transactional(readOnly = true)
     public PageResponse<GrupoResponse> buscarGrupos(UUID carreraId, String q, int page, int size) {
-        UUID usuarioId = getCurrentUserId();
+        UsuarioEntity usuario = getCurrentUsuario();
+        UUID usuarioId = usuario.getId();
+        // Al estudiante se le muestran los grupos de su carrera y aquellos en los que ya participa.
+        UUID carreraVisible = AccesoPorCarrera.carreraParaBuscar(usuario, carreraId);
+        boolean incluirMisGrupos = usuario.getRol() != RolUsuario.ADMINISTRADOR;
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
         String query = StringUtils.hasText(q) ? q.trim() : null;
         Page<GrupoEstudioEntity> result = query == null
-                ? grupoRepository.buscarGrupos(usuarioId, carreraId, pageable)
-                : grupoRepository.buscarGruposConTexto(usuarioId, carreraId, query, pageable);
+                ? grupoRepository.buscarGrupos(usuarioId, carreraVisible, incluirMisGrupos, pageable)
+                : grupoRepository.buscarGruposConTexto(usuarioId, carreraVisible, incluirMisGrupos, query, pageable);
 
         List<GrupoResponse> content = result.getContent().stream()
                 .map(grupo -> toGrupoResponse(grupo, usuarioId))
@@ -131,10 +137,11 @@ public class GrupoService {
 
     @Transactional(readOnly = true)
     public GrupoResponse obtenerGrupo(UUID grupoId) {
-        UUID usuarioId = getCurrentUserId();
+        UsuarioEntity usuario = getCurrentUsuario();
         GrupoEstudioEntity grupo = findGrupoWithDetails(grupoId);
-        validarAccesoGrupo(grupo, usuarioId);
-        return toGrupoResponse(grupo, usuarioId);
+        validarCarreraDelGrupo(grupo, usuario);
+        validarAccesoGrupo(grupo, usuario.getId());
+        return toGrupoResponse(grupo, usuario.getId());
     }
 
     @Transactional(readOnly = true)
@@ -143,8 +150,9 @@ public class GrupoService {
         GrupoEstudioEntity grupo = grupoRepository.findByCodigoInvitacionIgnoreCase(codigoNormalizado)
                 .orElseThrow(() -> new BusinessException("CODE_NOT_FOUND", "Código de invitación inválido"));
 
-        UUID usuarioId = getCurrentUserId();
-        return toGrupoResponse(grupo, usuarioId);
+        UsuarioEntity usuario = getCurrentUsuario();
+        validarCarreraDelGrupo(grupo, usuario);
+        return toGrupoResponse(grupo, usuario.getId());
     }
 
     @Transactional
@@ -166,6 +174,7 @@ public class GrupoService {
         if (miembroRepository.existsByGrupoIdAndUsuarioId(grupoId, usuario.getId())) {
             throw new BusinessException("ALREADY_MEMBER", "Ya eres miembro de este grupo");
         }
+        AccesoPorCarrera.validar(usuario, grupo.getCarrera().getId(), "Este grupo es de otra carrera");
 
         long miembros = miembroRepository.countByGrupoId(grupoId);
         if (miembros >= grupo.getMaxMiembros()) {
@@ -185,12 +194,16 @@ public class GrupoService {
 
     @Transactional
     public GrupoResponse editarGrupo(UUID grupoId, UpdateGrupoRequest request) {
-        UUID usuarioId = getCurrentUserId();
+        UsuarioEntity usuario = getCurrentUsuario();
+        UUID usuarioId = usuario.getId();
         GrupoEstudioEntity grupo = findGrupoWithDetails(grupoId);
         validarPuedeEditar(grupo, usuarioId);
 
         CarreraEntity carrera = carreraRepository.findById(request.getCarreraId())
                 .orElseThrow(() -> new BusinessException("CARRERA_NOT_FOUND", "Carrera no encontrada"));
+        if (!carrera.getId().equals(grupo.getCarrera().getId())) {
+            AccesoPorCarrera.validar(usuario, carrera.getId(), "No puedes pasar el grupo a otra carrera");
+        }
 
         AsignaturaEntity asignatura = null;
         if (request.getAsignaturaId() != null) {
@@ -247,6 +260,10 @@ public class GrupoService {
             if (registrado.isPresent()
                     && miembroRepository.existsByGrupoIdAndUsuarioId(grupoId, registrado.get().getId())) {
                 resultados.add(InvitacionResponse.yaEsMiembro(email));
+                continue;
+            }
+            if (registrado.filter(u -> !AccesoPorCarrera.puedeAcceder(u, grupo.getCarrera().getId())).isPresent()) {
+                resultados.add(InvitacionResponse.otraCarrera(email));
                 continue;
             }
 
@@ -357,6 +374,14 @@ public class GrupoService {
         boolean esMiembro = membresia.isPresent();
         RolGrupo rol = membresia.map(GrupoMiembroEntity::getRol).orElse(null);
         return grupoMapper.toResponse(grupo, miembros, esMiembro, rol);
+    }
+
+    /** Quien ya es integrante conserva su grupo aunque un administrador le haya corregido la carrera. */
+    private void validarCarreraDelGrupo(GrupoEstudioEntity grupo, UsuarioEntity usuario) {
+        if (!AccesoPorCarrera.puedeAcceder(usuario, grupo.getCarrera().getId())
+                && !miembroRepository.existsByGrupoIdAndUsuarioId(grupo.getId(), usuario.getId())) {
+            throw new BusinessException(AccesoPorCarrera.CODIGO, "Este grupo es de otra carrera");
+        }
     }
 
     private void validarAccesoGrupo(GrupoEstudioEntity grupo, UUID usuarioId) {

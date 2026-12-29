@@ -17,6 +17,7 @@ export interface AdminUsuario {
   id: string;
   nombre: string;
   email: string;
+  carreraId: string;
   carreraNombre: string;
   sedeNombre: string;
   rol: RolUsuario;

@@ -52,7 +52,7 @@ export async function descargarApunte(apunte: Pick<Apunte, 'id' | 'nombreArchivo
 
 export interface ResultadoCompartir {
   email: string;
-  estado: 'ENVIADA' | 'YA_ES_MIEMBRO' | 'INVALIDO';
+  estado: 'ENVIADA' | 'YA_ES_MIEMBRO' | 'OTRA_CARRERA' | 'INVALIDO';
   mensaje: string;
 }
 

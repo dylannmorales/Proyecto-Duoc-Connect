@@ -16,11 +16,14 @@ import { Link } from 'react-router-dom';
 import { getApiErrorMessage } from '@/shared/utils/errors';
 
 export function CompanionsPage() {
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [carreraId, setCarreraId] = useState('');
   const [asignaturaId, setAsignaturaId] = useState('');
   const [habilidadId, setHabilidadId] = useState('');
   const [error, setError] = useState('');
+  // El estudiante solo encuentra compañeros de su carrera (lo aplica el backend).
+  const esAdmin = user?.rol === 'ADMINISTRADOR';
+  const carreraAsignaturas = esAdmin ? carreraId : (user?.carreraId ?? '');
   const [searching, setSearching] = useState(false);
 
   const perfilQuery = useQuery({
@@ -40,12 +43,12 @@ export function CompanionsPage() {
     enabled: isAuthenticated && !authLoading && perfilQuery.isSuccess,
   });
 
-  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras });
+  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras, enabled: esAdmin });
   const habilidadesQuery = useQuery({ queryKey: ['habilidades'], queryFn: getHabilidades });
   const asignaturasQuery = useQuery({
-    queryKey: ['asignaturas', carreraId],
-    queryFn: () => getAsignaturas(carreraId),
-    enabled: !!carreraId,
+    queryKey: ['asignaturas', carreraAsignaturas],
+    queryFn: () => getAsignaturas(carreraAsignaturas),
+    enabled: !!carreraAsignaturas,
   });
 
   const [searchResults, setSearchResults] = useState<typeof recomendacionesQuery.data>(undefined);
@@ -75,7 +78,7 @@ export function CompanionsPage() {
       <PageHeader
         eyebrow="Comunidad"
         title="Buscar compañeros"
-        description="Encuentra estudiantes compatibles para tus proyectos según carrera, asignaturas, horarios y habilidades."
+        description="Encuentra estudiantes de tu carrera compatibles para tus proyectos según asignaturas, horarios y habilidades."
         icon={<IconPuzzle className="h-6 w-6" />}
         actions={
           <Link
@@ -122,23 +125,25 @@ export function CompanionsPage() {
               {searchResults ? 'Resultados de búsqueda' : 'Recomendaciones para ti'}
             </h2>
             <p className="text-sm text-gray-500">
-              Ordenados por compatibilidad (carrera, asignaturas, horarios y habilidades)
+              Ordenados por compatibilidad (asignaturas, horarios y habilidades)
             </p>
           </div>
         </div>
 
-        <div className="filter-bar grid gap-4 md:grid-cols-3">
-          <Select
-            label="Filtrar por carrera (asignaturas)"
-            name="carreraFiltro"
-            value={carreraId}
-            onChange={(e) => {
-              setCarreraId(e.target.value);
-              setAsignaturaId('');
-            }}
-            options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
-            placeholder="Todas"
-          />
+        <div className={`filter-bar grid gap-4 ${esAdmin ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+          {esAdmin && (
+            <Select
+              label="Filtrar por carrera (asignaturas)"
+              name="carreraFiltro"
+              value={carreraId}
+              onChange={(e) => {
+                setCarreraId(e.target.value);
+                setAsignaturaId('');
+              }}
+              options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
+              placeholder="Todas"
+            />
+          )}
           <Select
             label="Asignatura"
             name="asignaturaFiltro"
@@ -146,7 +151,7 @@ export function CompanionsPage() {
             onChange={(e) => setAsignaturaId(e.target.value)}
             options={(asignaturasQuery.data ?? []).map((a) => ({ value: a.id, label: a.nombre }))}
             placeholder="Cualquiera"
-            disabled={!carreraId}
+            disabled={!carreraAsignaturas}
           />
           <Select
             label="Habilidad"

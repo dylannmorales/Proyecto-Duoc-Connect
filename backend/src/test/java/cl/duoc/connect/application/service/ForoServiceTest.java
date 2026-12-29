@@ -61,9 +61,9 @@ class ForoServiceTest {
 
     @BeforeEach
     void setUp() {
-        autor = TestData.usuario("Autor Pregunta");
-        otro = TestData.usuario("Otro Estudiante");
         carrera = TestData.carrera("Ingeniería en Informática");
+        autor = TestData.usuario("Autor Pregunta", carrera);
+        otro = TestData.usuario("Otro Estudiante", carrera);
         asignatura = TestData.asignatura("Base de Datos", carrera);
     }
 
@@ -218,6 +218,7 @@ class ForoServiceTest {
         void votoEsInterruptor() {
             PreguntaEntity pregunta = pregunta();
             TestData.loginComo(otro);
+            when(usuarioRepository.findById(otro.getId())).thenReturn(Optional.of(otro));
             when(preguntaRepository.findByIdWithDetails(pregunta.getId())).thenReturn(Optional.of(pregunta));
 
             when(preguntaRepository.insertarVoto(pregunta.getId(), otro.getId())).thenReturn(1);
@@ -238,6 +239,7 @@ class ForoServiceTest {
             PreguntaEntity pregunta = pregunta();
             RespuestaEntity respuesta = respuesta(pregunta, autor);
             TestData.loginComo(autor);
+            when(usuarioRepository.findById(autor.getId())).thenReturn(Optional.of(autor));
             when(preguntaRepository.findByIdWithDetails(pregunta.getId())).thenReturn(Optional.of(pregunta));
             when(respuestaRepository.findByIdWithDetails(respuesta.getId())).thenReturn(Optional.of(respuesta));
 

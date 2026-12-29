@@ -4,6 +4,7 @@ import cl.duoc.connect.application.dto.request.UpdateProfileRequest;
 import cl.duoc.connect.application.dto.response.UsuarioResponse;
 import cl.duoc.connect.application.mapper.UsuarioMapper;
 import cl.duoc.connect.application.port.out.FileStoragePort;
+import cl.duoc.connect.domain.enums.RolUsuario;
 import cl.duoc.connect.domain.exception.BusinessException;
 import cl.duoc.connect.domain.exception.EntityNotFoundException;
 import cl.duoc.connect.infrastructure.persistence.entity.CarreraEntity;
@@ -41,7 +42,11 @@ public class UsuarioService {
         UsuarioEntity usuario = usuarioRepository.findByIdWithRelations(id)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
 
-        if (!Boolean.TRUE.equals(usuario.getActivo())) {
+        // Los estudiantes de otra carrera se responden como inexistentes, igual que los inactivos.
+        UsuarioEntity actual = getCurrentUsuario();
+        boolean visible = actual.getId().equals(id)
+                || AccesoPorCarrera.puedeAcceder(actual, usuario.getCarrera().getId());
+        if (!Boolean.TRUE.equals(usuario.getActivo()) || !visible) {
             throw new EntityNotFoundException("Usuario no encontrado");
         }
 
@@ -52,8 +57,7 @@ public class UsuarioService {
     public UsuarioResponse actualizarPerfil(UpdateProfileRequest request) {
         UsuarioEntity usuario = getCurrentUsuario();
 
-        CarreraEntity carrera = carreraRepository.findById(request.getCarreraId())
-                .orElseThrow(() -> new BusinessException("CARRERA_NOT_FOUND", "Carrera no encontrada"));
+        CarreraEntity carrera = resolverCarrera(usuario, request.getCarreraId());
         SedeEntity sede = sedeRepository.findById(request.getSedeId())
                 .orElseThrow(() -> new BusinessException("SEDE_NOT_FOUND", "Sede no encontrada"));
 
@@ -71,6 +75,22 @@ public class UsuarioService {
         String fotoUrl = fileStoragePort.storeProfilePhoto(file, usuario.getFotoUrl());
         usuario.setFotoUrl(fotoUrl);
         return usuarioMapper.toResponse(usuarioRepository.save(usuario));
+    }
+
+    /**
+     * La carrera se elige al registrarse y el estudiante no puede cambiarla después; si quedó mal
+     * asignada, la corrige un administrador desde el panel.
+     */
+    private CarreraEntity resolverCarrera(UsuarioEntity usuario, UUID carreraId) {
+        if (carreraId == null || carreraId.equals(usuario.getCarrera().getId())) {
+            return usuario.getCarrera();
+        }
+        if (usuario.getRol() != RolUsuario.ADMINISTRADOR) {
+            throw new BusinessException("CARRERA_BLOQUEADA",
+                    "No puedes cambiar tu carrera. Si está mal asignada, pide a un administrador que la corrija.");
+        }
+        return carreraRepository.findById(carreraId)
+                .orElseThrow(() -> new BusinessException("CARRERA_NOT_FOUND", "Carrera no encontrada"));
     }
 
     private UsuarioEntity getCurrentUsuario() {

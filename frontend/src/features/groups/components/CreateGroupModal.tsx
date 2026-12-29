@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { getCarreras } from '@/features/auth/services/authService';
+import { CarreraField } from '@/features/auth/components/CarreraField';
 import { getAsignaturas } from '@/features/groups/services/groupsService';
 import type { CreateGrupoPayload, Grupo } from '@/features/groups/types/group.types';
 import { Input, Select, Textarea } from '@/shared/components/ui/FormControls';
@@ -56,7 +56,6 @@ export function CreateGroupModal({ open, onClose, onSubmit, grupo }: CreateGroup
     (a, b) => a - b,
   );
 
-  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras });
   const asignaturasQuery = useQuery({
     queryKey: ['asignaturas', carreraId],
     queryFn: () => getAsignaturas(carreraId),
@@ -172,17 +171,13 @@ export function CreateGroupModal({ open, onClose, onSubmit, grupo }: CreateGroup
 
       <FormSection title="Carrera y asignatura">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="Carrera"
-            name="carreraId"
+          <CarreraField
             value={carreraId}
-            onChange={(e) => {
-              setCarreraId(e.target.value);
+            onChange={(id) => {
+              setCarreraId(id);
               setAsignaturaId('');
             }}
-            options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
             error={carreraError}
-            required
           />
           <Select
             label="Asignatura"
@@ -215,7 +210,7 @@ export function CreateGroupModal({ open, onClose, onSubmit, grupo }: CreateGroup
           description={
             privado
               ? 'Solo se une quien tenga el enlace o el código de invitación.'
-              : 'Cualquier estudiante puede encontrarlo y unirse.'
+              : 'Cualquier estudiante de tu carrera puede encontrarlo y unirse.'
           }
           checked={privado}
           onChange={setPrivado}

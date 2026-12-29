@@ -46,7 +46,14 @@ public interface GrupoEstudioJpaRepository extends JpaRepository<GrupoEstudioEnt
                     WHERE gm.grupo.id = g.id AND gm.usuario.id = :usuarioId
                 )
             )
-            AND (:carreraId IS NULL OR g.carrera.id = :carreraId)
+            AND (
+                :carreraId IS NULL
+                OR g.carrera.id = :carreraId
+                OR (:incluirMisGrupos = true AND EXISTS (
+                    SELECT 1 FROM GrupoMiembroEntity mio
+                    WHERE mio.grupo.id = g.id AND mio.usuario.id = :usuarioId
+                ))
+            )
             """,
             countQuery = """
             SELECT COUNT(g) FROM GrupoEstudioEntity g
@@ -57,11 +64,19 @@ public interface GrupoEstudioJpaRepository extends JpaRepository<GrupoEstudioEnt
                     WHERE gm.grupo.id = g.id AND gm.usuario.id = :usuarioId
                 )
             )
-            AND (:carreraId IS NULL OR g.carrera.id = :carreraId)
+            AND (
+                :carreraId IS NULL
+                OR g.carrera.id = :carreraId
+                OR (:incluirMisGrupos = true AND EXISTS (
+                    SELECT 1 FROM GrupoMiembroEntity mio
+                    WHERE mio.grupo.id = g.id AND mio.usuario.id = :usuarioId
+                ))
+            )
             """)
     Page<GrupoEstudioEntity> buscarGrupos(
             @Param("usuarioId") UUID usuarioId,
             @Param("carreraId") UUID carreraId,
+            @Param("incluirMisGrupos") boolean incluirMisGrupos,
             Pageable pageable);
 
     @EntityGraph(attributePaths = {"carrera", "creador", "asignatura"})
@@ -74,7 +89,14 @@ public interface GrupoEstudioJpaRepository extends JpaRepository<GrupoEstudioEnt
                     WHERE gm.grupo.id = g.id AND gm.usuario.id = :usuarioId
                 )
             )
-            AND (:carreraId IS NULL OR g.carrera.id = :carreraId)
+            AND (
+                :carreraId IS NULL
+                OR g.carrera.id = :carreraId
+                OR (:incluirMisGrupos = true AND EXISTS (
+                    SELECT 1 FROM GrupoMiembroEntity mio
+                    WHERE mio.grupo.id = g.id AND mio.usuario.id = :usuarioId
+                ))
+            )
             AND (LOWER(g.nombre) LIKE LOWER(CONCAT('%', :q, '%'))
                 OR LOWER(COALESCE(g.descripcion, '')) LIKE LOWER(CONCAT('%', :q, '%')))
             """,
@@ -87,13 +109,21 @@ public interface GrupoEstudioJpaRepository extends JpaRepository<GrupoEstudioEnt
                     WHERE gm.grupo.id = g.id AND gm.usuario.id = :usuarioId
                 )
             )
-            AND (:carreraId IS NULL OR g.carrera.id = :carreraId)
+            AND (
+                :carreraId IS NULL
+                OR g.carrera.id = :carreraId
+                OR (:incluirMisGrupos = true AND EXISTS (
+                    SELECT 1 FROM GrupoMiembroEntity mio
+                    WHERE mio.grupo.id = g.id AND mio.usuario.id = :usuarioId
+                ))
+            )
             AND (LOWER(g.nombre) LIKE LOWER(CONCAT('%', :q, '%'))
                 OR LOWER(COALESCE(g.descripcion, '')) LIKE LOWER(CONCAT('%', :q, '%')))
             """)
     Page<GrupoEstudioEntity> buscarGruposConTexto(
             @Param("usuarioId") UUID usuarioId,
             @Param("carreraId") UUID carreraId,
+            @Param("incluirMisGrupos") boolean incluirMisGrupos,
             @Param("q") String q,
             Pageable pageable);
 

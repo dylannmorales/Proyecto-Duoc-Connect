@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { getCarreras } from '@/features/auth/services/authService';
+import { CarreraField } from '@/features/auth/components/CarreraField';
 import { getAsignaturas } from '@/features/groups/services/groupsService';
 import type { CrearPreguntaPayload } from '@/features/forum/types/forum.types';
 import { Input, Select, Textarea } from '@/shared/components/ui/FormControls';
@@ -34,7 +34,6 @@ export function AskQuestionModal({ open, onClose, onSubmit }: AskQuestionModalPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras });
   const asignaturasQuery = useQuery({
     queryKey: ['asignaturas', carreraId],
     queryFn: () => getAsignaturas(carreraId),
@@ -141,17 +140,13 @@ export function AskQuestionModal({ open, onClose, onSubmit }: AskQuestionModalPr
           icon={<IconGlobe className="h-4 w-4" />}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="Carrera"
-            name="carreraId"
+          <CarreraField
             value={carreraId}
-            onChange={(e) => {
-              setCarreraId(e.target.value);
+            onChange={(id) => {
+              setCarreraId(id);
               setAsignaturaId('');
             }}
-            options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
             error={errores.carrera}
-            required
           />
           {!tematicaGeneral && (
             <Select

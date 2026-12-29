@@ -6,6 +6,7 @@ import cl.duoc.connect.application.dto.request.AdminUpdatePerfilProyectoRequest;
 import cl.duoc.connect.application.dto.request.AdminUpdateMensajeRequest;
 import cl.duoc.connect.application.dto.request.AdminUpdatePreguntaRequest;
 import cl.duoc.connect.application.dto.request.AdminUpdateRespuestaRequest;
+import cl.duoc.connect.application.dto.request.UpdateCarreraRequest;
 import cl.duoc.connect.application.dto.request.UpdateEstadoRequest;
 import cl.duoc.connect.application.dto.request.UpdateRolRequest;
 import cl.duoc.connect.application.dto.response.AdminApunteResponse;
@@ -76,6 +77,14 @@ public class AdminController {
             @PathVariable UUID id,
             @Valid @RequestBody UpdateRolRequest request) {
         return ApiResponse.ok(adminService.actualizarRol(id, request), "Rol actualizado");
+    }
+
+    @PatchMapping("/usuarios/{id}/carrera")
+    @Operation(summary = "Corregir la carrera de un usuario")
+    public ApiResponse<AdminUsuarioResponse> actualizarCarrera(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateCarreraRequest request) {
+        return ApiResponse.ok(adminService.actualizarCarrera(id, request), "Carrera actualizada");
     }
 
     @PatchMapping("/usuarios/{id}/estado")
