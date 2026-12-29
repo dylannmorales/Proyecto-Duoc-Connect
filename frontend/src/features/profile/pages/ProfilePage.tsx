@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { getCarreras, getSedes, updateProfile, uploadProfilePhoto } from '@/features/auth/services/authService';
+import { getSedes, updateProfile, uploadProfilePhoto } from '@/features/auth/services/authService';
 import { ProjectProfileForm } from '@/features/companions/components/ProjectProfileForm';
 import { getProjectProfile, updateProjectProfile } from '@/features/companions/services/companionsService';
 import type { PerfilProyecto, UpdatePerfilProyectoPayload } from '@/features/companions/types/companion.types';
@@ -35,7 +35,6 @@ export function ProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [nombre, setNombre] = useState(user?.nombre ?? '');
-  const [carreraId, setCarreraId] = useState(user?.carreraId ?? '');
   const [sedeId, setSedeId] = useState(user?.sedeId ?? '');
   const [semestre, setSemestre] = useState(String(user?.semestre ?? 1));
   const [error, setError] = useState('');
@@ -43,14 +42,12 @@ export function ProfilePage() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras });
   const sedesQuery = useQuery({ queryKey: ['sedes'], queryFn: getSedes });
   const perfilQuery = useQuery({ queryKey: ['perfil-proyecto'], queryFn: getProjectProfile, enabled: !!user });
 
   useEffect(() => {
     if (!user) return;
     setNombre(user.nombre);
-    setCarreraId(user.carreraId);
     setSedeId(user.sedeId);
     setSemestre(String(user.semestre));
   }, [user]);
@@ -69,7 +66,7 @@ export function ProfilePage() {
     setSuccess('');
     setLoading(true);
     try {
-      await updateProfile({ nombre, carreraId, sedeId, semestre: Number(semestre) });
+      await updateProfile({ nombre, sedeId, semestre: Number(semestre) });
       await refreshUser();
       await queryClient.invalidateQueries({ queryKey: ['perfil-proyecto'] });
       setSuccess('Tus datos se guardaron correctamente.');
@@ -210,13 +207,16 @@ export function ProfilePage() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <Select
+                  <Input
                     label="Carrera"
-                    name="carreraId"
-                    value={carreraId}
-                    onChange={(e) => setCarreraId(e.target.value)}
-                    options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
-                    required
+                    name="carrera"
+                    value={user.carreraNombre}
+                    disabled
+                    hint={
+                      isAdmin
+                        ? 'Puedes cambiarla en el panel de administración, en Usuarios.'
+                        : 'La carrera no se puede cambiar. Si está mal asignada, pide a un administrador que la corrija.'
+                    }
                   />
                 </div>
                 <Select

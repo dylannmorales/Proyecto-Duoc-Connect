@@ -75,7 +75,7 @@ export function CompanionProfilePage() {
           {getApiErrorMessage(perfilQuery.error, 'Este perfil de compañero no está disponible')}
         </p>
         <p className="mt-2 text-sm text-gray-500">
-          Puede que el estudiante ya no esté buscando compañero o que su perfil sea visible solo para su carrera.
+          Puede que el estudiante ya no esté buscando compañero o que sea de otra carrera.
         </p>
         <div className="mt-5">
           <BackButton to="/companeros" label="Buscar compañeros" />

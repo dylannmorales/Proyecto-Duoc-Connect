@@ -3,6 +3,7 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { IconUsers } from "@/shared/components/ui/Icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getCarreras } from "@/features/auth/services/authService";
 import { CreateGroupModal } from "@/features/groups/components/CreateGroupModal";
 import { JoinByCodeModal } from "@/features/groups/components/JoinByCodeModal";
@@ -34,6 +35,9 @@ export function GroupsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // El estudiante solo ve grupos de su carrera (lo aplica el backend); el administrador puede filtrar.
+  const esAdmin = user?.rol === "ADMINISTRADOR";
   // Aviso que deja el detalle del grupo al salir de él.
   const aviso = (location.state as { aviso?: string } | null)?.aviso;
 
@@ -52,6 +56,7 @@ export function GroupsPage() {
   const carrerasQuery = useQuery({
     queryKey: ["carreras"],
     queryFn: getCarreras,
+    enabled: esAdmin,
   });
 
   const gruposQuery = useQuery({
@@ -118,7 +123,11 @@ export function GroupsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Grupos de estudio"
-        description="Crea o únete a grupos para estudiar en equipo y coordinar por chat en tiempo real."
+        description={
+          esAdmin
+            ? "Crea o únete a grupos para estudiar en equipo y coordinar por chat en tiempo real."
+            : `Grupos de ${user?.carreraNombre ?? "tu carrera"} para estudiar en equipo y coordinar por chat en tiempo real.`
+        }
         icon={<IconUsers className="h-6 w-6" />}
         actions={
           <>
@@ -145,20 +154,22 @@ export function GroupsPage() {
           }}
           placeholder="Nombre o descripción..."
         />
-        <Select
-          label="Carrera"
-          name="carreraId"
-          value={carreraId}
-          onChange={(e) => {
-            setCarreraId(e.target.value);
-            setPage(0);
-          }}
-          options={(carrerasQuery.data ?? []).map((c) => ({
-            value: c.id,
-            label: c.nombre,
-          }))}
-          placeholder="Todas las carreras"
-        />
+        {esAdmin && (
+          <Select
+            label="Carrera"
+            name="carreraId"
+            value={carreraId}
+            onChange={(e) => {
+              setCarreraId(e.target.value);
+              setPage(0);
+            }}
+            options={(carrerasQuery.data ?? []).map((c) => ({
+              value: c.id,
+              label: c.nombre,
+            }))}
+            placeholder="Todas las carreras"
+          />
+        )}
       </div>
 
       {gruposQuery.isLoading && (

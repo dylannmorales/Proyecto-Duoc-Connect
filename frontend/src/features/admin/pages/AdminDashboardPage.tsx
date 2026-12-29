@@ -29,6 +29,7 @@ import {
   updateAdminPerfilProyecto,
   updateAdminPregunta,
   updateAdminRespuesta,
+  updateUsuarioCarrera,
   updateUsuarioEstado,
   updateUsuarioRol,
 } from '@/features/admin/services/adminService';
@@ -36,8 +37,8 @@ import type {
   AdminFotoPerfil,
   PageResponse,
 } from '@/features/admin/types/admin.types';
-import type { VisibilidadPerfil } from '@/features/companions/types/companion.types';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { getCarreras } from '@/features/auth/services/authService';
 import { Button, FormAlert } from '@/shared/components/ui/FormControls';
 import { getApiErrorMessage } from '@/shared/utils/errors';
 import type { RolUsuario } from '@/shared/types/api.types';
@@ -66,7 +67,7 @@ function formatDate(value: string) {
 }
 
 export function AdminDashboardPage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<AdminTab>('resumen');
   const [page, setPage] = useState(0);
@@ -114,6 +115,21 @@ export function AdminDashboardPage() {
     queryKey: ['admin', 'perfiles', page],
     queryFn: () => listAdminPerfilesProyecto(page),
     enabled: tab === 'perfiles',
+  });
+
+  const carrerasQuery = useQuery({
+    queryKey: ['carreras'],
+    queryFn: getCarreras,
+    enabled: tab === 'usuarios',
+  });
+
+  const carreraMutation = useMutation({
+    mutationFn: ({ id, carreraId }: { id: string; carreraId: string }) => updateUsuarioCarrera(id, carreraId),
+    onSuccess: async (_, { id }) => {
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'usuarios'] });
+      if (id === user?.id) await refreshUser();
+    },
+    onError: (err) => setError(getApiErrorMessage(err)),
   });
 
   const rolMutation = useMutation({
@@ -242,7 +258,6 @@ export function AdminDashboardPage() {
           await updateAdminPerfilProyecto(editItem.data.usuarioId, {
             bio: String(payload.bio ?? ''),
             buscandoCompanero: Boolean(payload.buscandoCompanero),
-            visibilidad: payload.visibilidad as VisibilidadPerfil,
           });
           queryClient.invalidateQueries({ queryKey: ['admin', 'perfiles'] });
           invalidateStats();
@@ -352,8 +367,29 @@ export function AdminDashboardPage() {
                       <p className="text-xs text-gray-500">{usuario.email}</p>
                     </td>
                     <td className="px-4 py-3 text-gray-600">
-                      {usuario.carreraNombre}
-                      <br />
+                      <div className="w-64">
+                        <Combobox
+                          value={usuario.carreraId}
+                          allowEmpty={false}
+                          disabled={carreraMutation.isPending || !carrerasQuery.data}
+                          options={(
+                            carrerasQuery.data ?? [{ id: usuario.carreraId, nombre: usuario.carreraNombre }]
+                          ).map((c) => ({ value: c.id, label: c.nombre }))}
+                          className="py-1.5 text-sm"
+                          onChange={(e) => {
+                            const carreraId = e.target.value;
+                            const nueva = carrerasQuery.data?.find((c) => c.id === carreraId);
+                            if (!nueva || carreraId === usuario.carreraId) return;
+                            confirmar(
+                              `¿Cambiar a ${usuario.nombre} a ${nueva.nombre}? Verá solo contenido de esa carrera y se quitarán las asignaturas de su perfil de compañero.`,
+                              () => {
+                                setError('');
+                                carreraMutation.mutate({ id: usuario.id, carreraId });
+                              },
+                            );
+                          }}
+                        />
+                      </div>
                       <span className="text-xs">{usuario.sedeNombre}</span>
                     </td>
                     <td className="px-4 py-3">
@@ -419,7 +455,7 @@ export function AdminDashboardPage() {
                   setError(getApiErrorMessage(err, 'No se pudo descargar el PDF')),
                 );
               }}
-              onDelete={() => confirmDelete('¿Eliminar este apunte?', () => {
+              onDelete={() => confirmar('¿Eliminar este apunte?', () => {
                 setError('');
                 deleteApunteMutation.mutate(apunte.id);
               })}
@@ -440,7 +476,7 @@ export function AdminDashboardPage() {
               meta={`${pregunta.votos} votos · ${pregunta.totalRespuestas} respuestas · ${formatDate(pregunta.createdAt)}`}
               onView={() => setViewItem({ type: 'pregunta', data: pregunta })}
               onEdit={() => setEditItem({ type: 'pregunta', data: pregunta })}
-              onDelete={() => confirmDelete('¿Eliminar esta pregunta y sus respuestas?', () => {
+              onDelete={() => confirmar('¿Eliminar esta pregunta y sus respuestas?', () => {
                 setError('');
                 deletePreguntaMutation.mutate(pregunta.id);
               })}
@@ -461,7 +497,7 @@ export function AdminDashboardPage() {
               meta={`Pregunta: ${respuesta.preguntaTitulo} · ${formatDate(respuesta.createdAt)}`}
               onView={() => setViewItem({ type: 'respuesta', data: respuesta })}
               onEdit={() => setEditItem({ type: 'respuesta', data: respuesta })}
-              onDelete={() => confirmDelete('¿Eliminar esta respuesta?', () => {
+              onDelete={() => confirmar('¿Eliminar esta respuesta?', () => {
                 setError('');
                 deleteRespuestaMutation.mutate(respuesta.id);
               })}
@@ -482,7 +518,7 @@ export function AdminDashboardPage() {
               meta={`${grupo.totalMiembros} miembros · ${grupo.privado ? 'Privado' : 'Público'} · ${formatDate(grupo.createdAt)}`}
               onView={() => setViewItem({ type: 'grupo', data: grupo })}
               onEdit={() => setEditItem({ type: 'grupo', data: grupo })}
-              onDelete={() => confirmDelete('¿Eliminar este grupo y todos sus mensajes?', () => {
+              onDelete={() => confirmar('¿Eliminar este grupo y todos sus mensajes?', () => {
                 setError('');
                 deleteGrupoMutation.mutate(grupo.id);
               })}
@@ -503,7 +539,7 @@ export function AdminDashboardPage() {
               meta={formatDate(mensaje.createdAt)}
               onView={() => setViewItem({ type: 'mensaje', data: mensaje })}
               onEdit={() => setEditItem({ type: 'mensaje', data: mensaje })}
-              onDelete={() => confirmDelete('¿Eliminar este mensaje?', () => {
+              onDelete={() => confirmar('¿Eliminar este mensaje?', () => {
                 setError('');
                 deleteMensajeMutation.mutate(mensaje.id);
               })}
@@ -540,7 +576,7 @@ export function AdminDashboardPage() {
                   <Button
                     variant="danger"
                     onClick={() =>
-                      confirmDelete('¿Eliminar la foto de perfil de este usuario?', () => {
+                      confirmar('¿Eliminar la foto de perfil de este usuario?', () => {
                         setError('');
                         deleteFotoMutation.mutate(foto.usuarioId);
                       })
@@ -564,10 +600,10 @@ export function AdminDashboardPage() {
               key={perfil.usuarioId}
               title={perfil.usuarioNombre}
               subtitle={perfil.usuarioEmail}
-              meta={`${perfil.carreraNombre} · ${perfil.buscandoCompanero ? 'Buscando' : 'No busca'} · ${perfil.visibilidad} · ${formatDate(perfil.updatedAt)}`}
+              meta={`${perfil.carreraNombre} · ${perfil.buscandoCompanero ? 'Buscando' : 'No busca'} · ${formatDate(perfil.updatedAt)}`}
               onView={() => setViewItem({ type: 'perfilProyecto', data: perfil })}
               onEdit={() => setEditItem({ type: 'perfilProyecto', data: perfil })}
-              onDelete={() => confirmDelete('¿Eliminar este perfil de compañero?', () => {
+              onDelete={() => confirmar('¿Eliminar este perfil de compañero?', () => {
                 setError('');
                 deletePerfilMutation.mutate(perfil.usuarioId);
               })}
@@ -595,7 +631,7 @@ export function AdminDashboardPage() {
   );
 }
 
-function confirmDelete(message: string, action: () => void) {
+function confirmar(message: string, action: () => void) {
   if (window.confirm(message)) action();
 }
 
@@ -743,7 +779,6 @@ function AdminViewModal({ item, onClose }: { item: ViewItem; onClose: () => void
             <DetailRow label="Carrera" value={item.data.carreraNombre} />
             <DetailRow label="Bio" value={item.data.bio ?? '—'} multiline />
             <DetailRow label="Buscando compañero" value={item.data.buscandoCompanero ? 'Sí' : 'No'} />
-            <DetailRow label="Visibilidad" value={item.data.visibilidad} />
             <DetailRow label="Actualizado" value={formatDate(item.data.updatedAt)} />
           </dl>
         )}

@@ -3,6 +3,7 @@ import { PageHeader } from '@/shared/components/ui/PageHeader';
 import { IconChat } from '@/shared/components/ui/Icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getCarreras } from '@/features/auth/services/authService';
 import { AskQuestionModal } from '@/features/forum/components/AskQuestionModal';
 import { QuestionCard } from '@/features/forum/components/QuestionCard';
@@ -16,6 +17,7 @@ import { getApiErrorMessage } from '@/shared/utils/errors';
 export function ForumPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [search, setSearch] = useState('');
   const [carreraId, setCarreraId] = useState('');
@@ -26,13 +28,16 @@ export function ForumPage() {
   const [showAsk, setShowAsk] = useState(false);
   const [error, setError] = useState('');
 
+  // El estudiante solo ve contenido de su carrera (lo aplica el backend); el administrador puede filtrar.
+  const esAdmin = user?.rol === 'ADMINISTRADOR';
+  const carreraAsignaturas = esAdmin ? carreraId : (user?.carreraId ?? '');
   const debouncedSearch = useDebounce(search, 300);
 
-  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras });
+  const carrerasQuery = useQuery({ queryKey: ['carreras'], queryFn: getCarreras, enabled: esAdmin });
   const asignaturasQuery = useQuery({
-    queryKey: ['asignaturas', carreraId],
-    queryFn: () => getAsignaturas(carreraId),
-    enabled: !!carreraId,
+    queryKey: ['asignaturas', carreraAsignaturas],
+    queryFn: () => getAsignaturas(carreraAsignaturas),
+    enabled: !!carreraAsignaturas,
   });
 
   const preguntasQuery = useQuery({
@@ -61,7 +66,11 @@ export function ForumPage() {
     <div className="space-y-6">
       <PageHeader
         title="Foro académico"
-        description="Pregunta, responde y vota para destacar las mejores soluciones."
+        description={
+          esAdmin
+            ? 'Pregunta, responde y vota para destacar las mejores soluciones.'
+            : `Pregunta, responde y vota con estudiantes de ${user?.carreraNombre ?? 'tu carrera'}.`
+        }
         icon={<IconChat className="h-6 w-6" />}
         actions={
           <>
@@ -76,7 +85,7 @@ export function ForumPage() {
         <FormAlert message={getApiErrorMessage(preguntasQuery.error, 'No se pudieron cargar las preguntas')} />
       )}
 
-      <div className="filter-bar grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className={`filter-bar grid gap-4 md:grid-cols-2 ${esAdmin ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
         <Input
           label="Buscar"
           name="q"
@@ -87,18 +96,20 @@ export function ForumPage() {
           }}
           placeholder="Título o contenido..."
         />
-        <Select
-          label="Carrera"
-          name="carreraId"
-          value={carreraId}
-          onChange={(e) => {
-            setCarreraId(e.target.value);
-            setAsignaturaId('');
-            setPage(0);
-          }}
-          options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
-          placeholder="Todas las carreras"
-        />
+        {esAdmin && (
+          <Select
+            label="Carrera"
+            name="carreraId"
+            value={carreraId}
+            onChange={(e) => {
+              setCarreraId(e.target.value);
+              setAsignaturaId('');
+              setPage(0);
+            }}
+            options={(carrerasQuery.data ?? []).map((c) => ({ value: c.id, label: c.nombre }))}
+            placeholder="Todas las carreras"
+          />
+        )}
         <Select
           label="Asignatura"
           name="asignaturaId"
@@ -109,7 +120,7 @@ export function ForumPage() {
           }}
           options={(asignaturasQuery.data ?? []).map((a) => ({ value: a.id, label: a.nombre }))}
           placeholder="Todas las asignaturas"
-          disabled={!carreraId}
+          disabled={!carreraAsignaturas}
         />
         <Select
           label="Estado"

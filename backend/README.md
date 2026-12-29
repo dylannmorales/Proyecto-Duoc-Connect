@@ -296,7 +296,7 @@ Los servicios lanzan `BusinessException(código, mensaje)` y `GlobalExceptionHan
 |------|---------|
 | **400** Bad Request | `VALIDATION_ERROR`, `EMAIL_EXISTS`, `FILE_EMPTY`, `FILE_TOO_LARGE`, `FILE_INVALID_TYPE`, `ASIGNATURA_INVALID`, `HORARIO_INVALIDO`, `RESET_TOKEN_INVALID`, `INVALID_SECURITY_TOKEN` |
 | **401** Unauthorized | `UNAUTHORIZED` (credenciales), `INVALID_TOKEN`, `TOKEN_EXPIRED`, `USER_INACTIVE` |
-| **403** Forbidden | `FORBIDDEN`, `NOT_MEMBER`, `INVALID_CODE`, `GROUP_ADMIN_REQUIRED`, `ACCEPT_FORBIDDEN` |
+| **403** Forbidden | `FORBIDDEN`, `NOT_MEMBER`, `INVALID_CODE`, `GROUP_ADMIN_REQUIRED`, `ACCEPT_FORBIDDEN`, `CARRERA_RESTRINGIDA`, `CARRERA_BLOQUEADA` |
 | **404** Not Found | `NOT_FOUND`, `USER_NOT_FOUND`, `CARRERA_NOT_FOUND`, `ASIGNATURA_NOT_FOUND`, `FILE_NOT_FOUND`, `CODE_NOT_FOUND` |
 | **409** Conflict | `ALREADY_MEMBER`, `GROUP_FULL`, `INVITACION_PENDIENTE`, `INVITACION_RESPONDIDA` |
 | **500** | `INTERNAL_ERROR` (se registra en el log; al cliente nunca se le muestra el detalle interno) |
@@ -340,16 +340,18 @@ El solapamiento de dos franjas del mismo día es `max(0, min(finA, finB) − max
 
 ### 8.2 Visibilidad del perfil de compañero (HU-21)
 
-Un perfil solo se muestra si se cumplen las tres condiciones: la persona está **activa**, marcó **"busco compañero"**, y su visibilidad lo permite (**`PUBLICO`**, o **`SOLO_CARRERA`** y quien consulta es de su misma carrera). Si no se cumple, se responde **404 "Perfil de compañero no disponible"**, sin dar pistas de si existe.
+Un perfil solo se muestra si se cumplen las tres condiciones: la persona está **activa**, marcó **"busco compañero"**, y es de la **misma carrera** que quien consulta (el administrador ve todas). El valor `PUBLICO` se conserva en la base de datos, pero ya no abre el perfil a otras carreras. Si no se cumple, se responde **404 "Perfil de compañero no disponible"**, sin dar pistas de si existe.
 
 ```java
 // application/service/CompaneroService.java
 return perfilRepository.findByUsuarioIdWithUsuario(usuarioId)
         .filter(p -> Boolean.TRUE.equals(p.getBuscandoCompanero()))
         .filter(p -> !Boolean.FALSE.equals(p.getUsuario().getActivo()))
-        .filter(p -> esVisibleParaUsuario(p, current.getCarrera().getId()))
+        .filter(p -> AccesoPorCarrera.puedeAcceder(current, p.getUsuario().getCarrera().getId()))
         .orElseThrow(() -> new EntityNotFoundException("Perfil de compañero no disponible"));
 ```
+
+La regla de carrera vive en un solo lugar, `AccesoPorCarrera`, y la usan los servicios de apuntes, foro, grupos, invitaciones, compañeros y perfil.
 
 ### 8.3 Grupos de estudio: códigos, cupo, permisos y salida
 
@@ -555,6 +557,7 @@ Propiedades principales (`src/main/resources/application.yml`):
 | `JwtStompChannelInterceptorTest` | 5 | Autenticación del CONNECT, suscripción solo a grupos propios y usuario disponible en el hilo del handler |
 | `ApunteServiceTest` | 5 | Subida, valoración y sus restricciones |
 | `MatchingServiceTest` | 5 | Cálculo del puntaje de compatibilidad |
+| `RestriccionPorCarreraTest` | 25 | Carrera bloqueada, corrección por el administrador y acceso solo a la propia carrera en toda la app |
 | `DuocConnectApplicationTests` | 1 | El contexto de Spring arranca con H2 |
 
 - **Cobertura:** JaCoCo genera `target/site/jacoco/index.html` (**70,4 % de líneas**).

@@ -8,6 +8,7 @@ import cl.duoc.connect.application.mapper.CatalogoMapper;
 import cl.duoc.connect.application.mapper.UsuarioMapper;
 import cl.duoc.connect.application.port.out.FileStoragePort;
 import cl.duoc.connect.domain.enums.TipoNotificacion;
+import cl.duoc.connect.domain.enums.RolUsuario;
 import cl.duoc.connect.domain.exception.BusinessException;
 import cl.duoc.connect.domain.exception.EntityNotFoundException;
 import cl.duoc.connect.infrastructure.persistence.entity.CarreraEntity;
@@ -106,27 +107,25 @@ class UsuarioNotificacionCatalogoServiceTest {
         }
 
         @Test
-        @DisplayName("Actualiza nombre, carrera, sede y semestre")
+        @DisplayName("Actualiza nombre, sede y semestre, y conserva la carrera")
         void actualizar() {
-            CarreraEntity otra = TestData.carrera("Diseño Gráfico");
-            when(carreraRepository.findById(otra.getId())).thenReturn(Optional.of(otra));
             when(sedeRepository.findById(yo.getSede().getId())).thenReturn(Optional.of(yo.getSede()));
             UpdateProfileRequest req = new UpdateProfileRequest();
             req.setNombre("  Camila R. ");
-            req.setCarreraId(otra.getId());
             req.setSedeId(yo.getSede().getId());
             req.setSemestre((short) 6);
 
             UsuarioResponse r = usuarioService.actualizarPerfil(req);
 
             assertThat(r.getNombre()).isEqualTo("Camila R.");
-            assertThat(r.getCarreraNombre()).isEqualTo("Diseño Gráfico");
+            assertThat(r.getCarreraNombre()).isEqualTo("Ingeniería en Informática");
             assertThat(r.getSemestre()).isEqualTo((short) 6);
         }
 
         @Test
         @DisplayName("Rechaza carrera o sede inexistentes al actualizar")
         void actualizarCatalogoInexistente() {
+            yo.setRol(RolUsuario.ADMINISTRADOR); // solo un administrador puede cambiar de carrera
             UpdateProfileRequest req = new UpdateProfileRequest();
             req.setNombre("Camila");
             req.setCarreraId(UUID.randomUUID());

@@ -56,6 +56,7 @@ public class ForoService {
 
         CarreraEntity carrera = carreraRepository.findById(request.getCarreraId())
                 .orElseThrow(() -> new BusinessException("CARRERA_NOT_FOUND", "Carrera no encontrada"));
+        AccesoPorCarrera.validar(usuario, carrera.getId(), "Solo puedes publicar preguntas en tu carrera");
 
         AsignaturaEntity asignatura = null;
         if (!request.isTematicaGeneral()) {
@@ -95,6 +96,8 @@ public class ForoService {
             int page,
             int size) {
 
+        UsuarioEntity usuario = getCurrentUsuario();
+        UUID carreraVisible = AccesoPorCarrera.carreraParaBuscar(usuario, carreraId);
         Sort sort = "votos".equalsIgnoreCase(orden)
                 ? Sort.by(Sort.Order.desc("votos"), Sort.Order.desc("createdAt"))
                 : Sort.by(Sort.Direction.DESC, "createdAt");
@@ -106,7 +109,8 @@ public class ForoService {
             estadoNormalizado = "TODAS";
         }
 
-        Page<PreguntaEntity> result = preguntaRepository.buscar(carreraId, asignaturaId, pattern, estadoNormalizado, pageable);
+        Page<PreguntaEntity> result = preguntaRepository.buscar(
+                carreraVisible, asignaturaId, pattern, estadoNormalizado, pageable);
 
         List<UUID> ids = result.getContent().stream().map(PreguntaEntity::getId).toList();
         Map<UUID, long[]> resumen = new HashMap<>();
@@ -115,7 +119,7 @@ public class ForoService {
             for (Object[] row : respuestaRepository.resumenPorPregunta(ids)) {
                 resumen.put((UUID) row[0], new long[]{(Long) row[1], ((Number) row[2]).longValue()});
             }
-            votadas.addAll(preguntaRepository.votadasPor(getCurrentUserId(), ids));
+            votadas.addAll(preguntaRepository.votadasPor(usuario.getId(), ids));
         }
 
         List<PreguntaResponse> content = result.getContent().stream()
@@ -137,8 +141,9 @@ public class ForoService {
 
     @Transactional(readOnly = true)
     public PreguntaResponse obtenerPregunta(UUID id) {
-        PreguntaEntity pregunta = findPregunta(id);
-        UUID usuarioId = getCurrentUserId();
+        UsuarioEntity usuario = getCurrentUsuario();
+        UUID usuarioId = usuario.getId();
+        PreguntaEntity pregunta = findPreguntaAccesible(id, usuario);
 
         List<RespuestaEntity> respuestas = respuestaRepository.findByPreguntaId(id);
         Set<UUID> votadas = respuestas.isEmpty()
@@ -157,8 +162,8 @@ public class ForoService {
 
     @Transactional
     public RespuestaResponse responder(UUID preguntaId, String contenido) {
-        PreguntaEntity pregunta = findPregunta(preguntaId);
         UsuarioEntity usuario = getCurrentUsuario();
+        PreguntaEntity pregunta = findPreguntaAccesible(preguntaId, usuario);
 
         RespuestaEntity respuesta = new RespuestaEntity();
         respuesta.setPregunta(pregunta);
@@ -176,8 +181,9 @@ public class ForoService {
 
     @Transactional
     public VotoResponse votarPregunta(UUID id) {
-        PreguntaEntity pregunta = findPregunta(id);
-        UUID usuarioId = getCurrentUserId();
+        UsuarioEntity usuario = getCurrentUsuario();
+        UUID usuarioId = usuario.getId();
+        PreguntaEntity pregunta = findPreguntaAccesible(id, usuario);
         if (pregunta.getUsuario().getId().equals(usuarioId)) {
             throw new BusinessException("VOTE_OWN_CONTENT", "No puedes votar tu propia pregunta");
         }
@@ -197,7 +203,9 @@ public class ForoService {
     @Transactional
     public VotoResponse votarRespuesta(UUID id) {
         RespuestaEntity respuesta = findRespuesta(id);
-        UUID usuarioId = getCurrentUserId();
+        UsuarioEntity usuario = getCurrentUsuario();
+        UUID usuarioId = usuario.getId();
+        validarAcceso(respuesta.getPregunta(), usuario);
         if (respuesta.getUsuario().getId().equals(usuarioId)) {
             throw new BusinessException("VOTE_OWN_CONTENT", "No puedes votar tu propia respuesta");
         }
@@ -233,6 +241,19 @@ public class ForoService {
 
         boolean votada = !respuestaRepository.votadasPor(usuarioId, List.of(id)).isEmpty();
         return toResponse(actual, votada);
+    }
+
+    private PreguntaEntity findPreguntaAccesible(UUID id, UsuarioEntity usuario) {
+        PreguntaEntity pregunta = findPregunta(id);
+        validarAcceso(pregunta, usuario);
+        return pregunta;
+    }
+
+    /** Quien hizo la pregunta la conserva aunque un administrador le haya corregido la carrera. */
+    private void validarAcceso(PreguntaEntity pregunta, UsuarioEntity usuario) {
+        if (!pregunta.getUsuario().getId().equals(usuario.getId())) {
+            AccesoPorCarrera.validar(usuario, pregunta.getCarrera().getId(), "Esta pregunta es de otra carrera");
+        }
     }
 
     private PreguntaEntity findPregunta(UUID id) {

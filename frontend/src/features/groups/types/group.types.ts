@@ -56,7 +56,7 @@ export interface CreateGrupoPayload {
   privado: boolean;
 }
 
-export type EstadoInvitacion = 'ENVIADA' | 'YA_ES_MIEMBRO' | 'INVALIDO';
+export type EstadoInvitacion = 'ENVIADA' | 'YA_ES_MIEMBRO' | 'OTRA_CARRERA' | 'INVALIDO';
 
 export interface InvitacionResultado {
   email: string;

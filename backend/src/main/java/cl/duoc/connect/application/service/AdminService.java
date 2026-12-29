@@ -5,6 +5,7 @@ import cl.duoc.connect.application.dto.request.AdminUpdateGrupoRequest;
 import cl.duoc.connect.application.dto.request.AdminUpdateMensajeRequest;
 import cl.duoc.connect.application.dto.request.AdminUpdatePreguntaRequest;
 import cl.duoc.connect.application.dto.request.AdminUpdateRespuestaRequest;
+import cl.duoc.connect.application.dto.request.UpdateCarreraRequest;
 import cl.duoc.connect.application.dto.request.UpdateEstadoRequest;
 import cl.duoc.connect.application.dto.request.UpdateRolRequest;
 import cl.duoc.connect.application.dto.response.AdminApunteResponse;
@@ -22,6 +23,7 @@ import cl.duoc.connect.domain.enums.RolUsuario;
 import cl.duoc.connect.domain.exception.BusinessException;
 import cl.duoc.connect.domain.exception.EntityNotFoundException;
 import cl.duoc.connect.infrastructure.persistence.entity.ApunteEntity;
+import cl.duoc.connect.infrastructure.persistence.entity.CarreraEntity;
 import cl.duoc.connect.infrastructure.persistence.entity.GrupoEstudioEntity;
 import cl.duoc.connect.infrastructure.persistence.entity.MensajeGrupoEntity;
 import cl.duoc.connect.infrastructure.persistence.entity.PreguntaEntity;
@@ -33,6 +35,8 @@ import cl.duoc.connect.infrastructure.persistence.repository.GrupoMiembroJpaRepo
 import cl.duoc.connect.infrastructure.persistence.repository.MensajeGrupoJpaRepository;
 import cl.duoc.connect.infrastructure.persistence.repository.PreguntaJpaRepository;
 import cl.duoc.connect.infrastructure.persistence.repository.RespuestaJpaRepository;
+import cl.duoc.connect.infrastructure.persistence.repository.CarreraJpaRepository;
+import cl.duoc.connect.infrastructure.persistence.repository.UsuarioAsignaturaJpaRepository;
 import cl.duoc.connect.infrastructure.persistence.repository.UsuarioJpaRepository;
 import cl.duoc.connect.infrastructure.security.UserPrincipal;
 import cl.duoc.connect.application.dto.request.AdminUpdatePerfilProyectoRequest;
@@ -64,6 +68,8 @@ public class AdminService {
     private final GrupoMiembroJpaRepository miembroRepository;
     private final MensajeGrupoJpaRepository mensajeRepository;
     private final PerfilProyectoJpaRepository perfilProyectoRepository;
+    private final CarreraJpaRepository carreraRepository;
+    private final UsuarioAsignaturaJpaRepository usuarioAsignaturaRepository;
     private final FileStoragePort fileStoragePort;
 
     @Transactional(readOnly = true)
@@ -175,6 +181,24 @@ public class AdminService {
         }
 
         usuario.setRol(request.getRol());
+        return toAdminUsuario(usuarioRepository.save(usuario));
+    }
+
+    /**
+     * Corrige la carrera de un usuario: es la única forma de cambiarla después del registro. Se quitan de su
+     * perfil de compañero las asignaturas de la carrera anterior; sus grupos y publicaciones se conservan.
+     */
+    @Transactional
+    public AdminUsuarioResponse actualizarCarrera(UUID usuarioId, UpdateCarreraRequest request) {
+        UsuarioEntity usuario = findUsuario(usuarioId);
+        if (usuario.getCarrera().getId().equals(request.getCarreraId())) {
+            return toAdminUsuario(usuario);
+        }
+        CarreraEntity carrera = carreraRepository.findById(request.getCarreraId())
+                .orElseThrow(() -> new BusinessException("CARRERA_NOT_FOUND", "Carrera no encontrada"));
+
+        usuarioAsignaturaRepository.deleteByUsuario_Id(usuarioId);
+        usuario.setCarrera(carrera);
         return toAdminUsuario(usuarioRepository.save(usuario));
     }
 
@@ -335,6 +359,7 @@ public class AdminService {
                 .id(usuario.getId())
                 .nombre(usuario.getNombre())
                 .email(usuario.getEmail())
+                .carreraId(usuario.getCarrera().getId())
                 .carreraNombre(usuario.getCarrera().getNombre())
                 .sedeNombre(usuario.getSede().getNombre())
                 .rol(usuario.getRol())

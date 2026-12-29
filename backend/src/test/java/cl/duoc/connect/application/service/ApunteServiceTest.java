@@ -61,9 +61,9 @@ class ApunteServiceTest {
 
     @BeforeEach
     void setUp() {
-        autor = TestData.usuario("Autora Apunte");
-        lector = TestData.usuario("Lector Apunte");
         CarreraEntity carrera = TestData.carrera("Ingeniería en Informática");
+        autor = TestData.usuario("Autora Apunte", carrera);
+        lector = TestData.usuario("Lector Apunte", carrera);
 
         apunte = new ApunteEntity();
         apunte.setId(UUID.randomUUID());
@@ -86,6 +86,8 @@ class ApunteServiceTest {
     @Test
     @DisplayName("Descargar entrega el PDF con su nombre e incrementa el contador")
     void descargarIncrementaContador() {
+        TestData.loginComo(lector);
+        when(usuarioRepository.findById(lector.getId())).thenReturn(Optional.of(lector));
         Resource pdf = new ByteArrayResource(new byte[]{1, 2, 3});
         when(apunteRepository.findByIdWithDetails(apunte.getId())).thenReturn(Optional.of(apunte));
         when(fileStoragePort.loadAsResource(apunte.getArchivoUrl())).thenReturn(pdf);
@@ -100,6 +102,8 @@ class ApunteServiceTest {
     @Test
     @DisplayName("Descargar un apunte inexistente responde 'no encontrado' y no cuenta descarga")
     void descargarInexistente() {
+        TestData.loginComo(lector);
+        when(usuarioRepository.findById(lector.getId())).thenReturn(Optional.of(lector));
         UUID id = UUID.randomUUID();
         when(apunteRepository.findByIdWithDetails(id)).thenReturn(Optional.empty());
 

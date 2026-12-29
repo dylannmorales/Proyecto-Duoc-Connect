@@ -184,7 +184,7 @@ class CompaneroServiceTest {
     class Recomendaciones {
 
         @Test
-        @DisplayName("Ordena por compatibilidad y oculta perfiles de otra carrera que no son públicos")
+        @DisplayName("Ordena por compatibilidad y oculta los perfiles de otra carrera, aunque sean públicos")
         void ordenYVisibilidad() {
             UsuarioEntity afin = TestData.usuario("Valentina Soto", informatica);
             UsuarioEntity lejano = TestData.usuario("Matías González", informatica);
@@ -207,7 +207,7 @@ class CompaneroServiceTest {
             List<CompaneroRecomendacionResponse> r = companeroService.obtenerRecomendaciones(10);
 
             assertThat(r).extracting(CompaneroRecomendacionResponse::getNombre)
-                    .containsExactly("Valentina Soto", "Matías González", "Sofía Fernández");
+                    .containsExactly("Valentina Soto", "Matías González");
             assertThat(r.get(0).getAsignaturasEnComun()).isEqualTo(1);
             assertThat(r.get(0).getHabilidadesDestacadas()).singleElement()
                     .satisfies(h -> assertThat(h.getNombre()).isEqualTo("Java"));
@@ -279,14 +279,14 @@ class CompaneroServiceTest {
         }
 
         @Test
-        @DisplayName("Un perfil de otra carrera marcado como público sí se puede ver")
+        @DisplayName("Un perfil de otra carrera no se puede ver aunque esté marcado como público")
         void publicoOtraCarrera() {
             UsuarioEntity publico = TestData.usuario("Sofía Fernández", TestData.carrera("Diseño Gráfico"));
             when(perfilRepository.findByUsuarioIdWithUsuario(publico.getId()))
                     .thenReturn(Optional.of(perfil(publico, VisibilidadPerfil.PUBLICO)));
 
-            assertThat(companeroService.obtenerPerfilDeCompanero(publico.getId()).getNombre())
-                    .isEqualTo("Sofía Fernández");
+            assertThatThrownBy(() -> companeroService.obtenerPerfilDeCompanero(publico.getId()))
+                    .isInstanceOf(EntityNotFoundException.class);
         }
     }
 
