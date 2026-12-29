@@ -513,7 +513,7 @@ La documentación interactiva completa está en **Swagger UI**: `http://localhos
 | `StatusController` | `/api/v1` | 5 | Estado de la app y catálogos (carreras, sedes, asignaturas, habilidades) |
 | `AdminController` | `/api/v1/admin` | 29 | Estadísticas, usuarios (rol y estado) y moderación de apuntes, foro, grupos, mensajes, fotos y perfiles |
 
-El detalle de cada ruta también está en la sección **API** del [README principal](../README.md#api).
+El detalle de cada ruta también está en [docs/api.md](../docs/api.md#api).
 
 ---
 
