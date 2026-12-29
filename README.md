@@ -37,8 +37,10 @@ Surgieron después del backlog de Fase 1 (que llega hasta HU-17) y continúan su
 
 Cada push y cada pull request ejecutan automáticamente (GitHub Actions, `.github/workflows/ci.yml`):
 
-- **Backend:** las 140 pruebas unitarias con JUnit 5 y Mockito, más el reporte de cobertura JaCoCo (70,4 % de líneas). El resumen aparece en la pestaña *Actions* y el reporte completo se descarga como artefacto.
-- **Frontend:** lint, chequeo de tipos y build.
+- **Backend:** 140 pruebas unitarias (JUnit 5 y Mockito) y 66 de integración con PostgreSQL y WebSocket reales, más el reporte de cobertura JaCoCo (96,6 % de líneas). El resumen aparece en la pestaña *Actions* y el reporte completo se descarga como artefacto.
+- **Frontend:** 143 pruebas con Vitest y Testing Library (96,2 % de líneas), lint, chequeo de tipos y build.
+
+El detalle, las cifras de antes y después y cómo ejecutarlas están en [docs/pruebas.md](docs/pruebas.md).
 
 Las pruebas cubren registro, inicio de sesión y recuperación de contraseña, perfil, grupos, chat, notificaciones, apuntes, foro, compañeros y su cálculo de compatibilidad, las invitaciones directas a grupos, el panel de administración, la seguridad JWT, el manejo de errores y el almacenamiento de archivos. Además de las pruebas unitarias, el informe QA v2.1 documenta 94 pruebas de API, 38 pruebas E2E con Playwright y 8 pruebas de integridad de la base de datos: 268 casos en total, todos aprobados.
 
