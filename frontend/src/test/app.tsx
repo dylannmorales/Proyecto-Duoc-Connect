@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { expect } from 'vitest';
 import { AppProviders } from '@/app/providers';
@@ -35,12 +35,9 @@ export async function elegir(user: UserEvent, campo: RegExp, opcion: string) {
 
 export const rutaActual = () => window.location.pathname + window.location.search;
 
-/**
- * Selector "Asignatura" de una ventana. Se busca dentro de ella y no por etiqueta porque la página
- * de atrás tiene un filtro con el mismo id.
- */
+/** Elige en el selector "Asignatura" de una ventana, no en el filtro de la página de atrás. */
 export async function elegirAsignatura(user: UserEvent, ventana: HTMLElement, opcion: string) {
-  const selector = ventana.querySelector<HTMLButtonElement>('#asignaturaId')!;
+  const selector = within(ventana).getByRole('combobox', { name: /^Asignatura/ });
   await waitFor(() => expect(selector).toBeEnabled());
   await user.click(selector);
   await user.click(await screen.findByRole('option', { name: opcion }));

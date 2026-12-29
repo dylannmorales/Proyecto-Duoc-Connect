@@ -151,6 +151,7 @@ export function AskQuestionModal({ open, onClose, onSubmit }: AskQuestionModalPr
           {!tematicaGeneral && (
             <Select
               label="Asignatura"
+              id="form-asignatura"
               name="asignaturaId"
               value={asignaturaId}
               onChange={(e) => setAsignaturaId(e.target.value)}

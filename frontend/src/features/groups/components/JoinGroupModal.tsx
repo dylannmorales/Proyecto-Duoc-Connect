@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Grupo } from '@/features/groups/types/group.types';
-import { Button, Input } from '@/shared/components/ui/FormControls';
+import { Button, FormAlert, Input } from '@/shared/components/ui/FormControls';
+import { getApiErrorMessage } from '@/shared/utils/errors';
 
 interface JoinGroupModalProps {
   grupo: Grupo | null;
@@ -12,17 +13,26 @@ interface JoinGroupModalProps {
 export function JoinGroupModal({ grupo, open, onClose, onJoin }: JoinGroupModalProps) {
   const [codigo, setCodigo] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   if (!open || !grupo) return null;
 
   const currentGrupo = grupo;
 
+  function cerrar() {
+    setCodigo('');
+    setError('');
+    onClose();
+  }
+
   async function handleJoin() {
+    setError('');
     setLoading(true);
     try {
       await onJoin(currentGrupo.id, currentGrupo.privado ? codigo : undefined);
-      setCodigo('');
-      onClose();
+      cerrar();
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudo unir al grupo'));
     } finally {
       setLoading(false);
     }
@@ -50,8 +60,14 @@ export function JoinGroupModal({ grupo, open, onClose, onJoin }: JoinGroupModalP
           />
         )}
 
+        {error && (
+          <div className="mb-4">
+            <FormAlert message={error} />
+          </div>
+        )}
+
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={cerrar}>
             Cancelar
           </Button>
           <Button type="button" onClick={handleJoin} loading={loading}>

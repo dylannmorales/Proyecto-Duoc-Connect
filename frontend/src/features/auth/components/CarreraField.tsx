@@ -26,6 +26,8 @@ export function CarreraField({ value, onChange, error }: CarreraFieldProps) {
   return (
     <Select
       label="Carrera"
+      // Id propio: la página de atrás tiene un filtro que ya usa "carreraId".
+      id="form-carrera"
       name="carreraId"
       value={value}
       onChange={(e) => onChange(e.target.value)}

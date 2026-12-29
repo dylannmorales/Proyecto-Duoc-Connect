@@ -7,7 +7,7 @@ Medido con JaCoCo (backend) y Vitest con V8 (frontend), sobre todo el código, i
 | | Pruebas antes | Pruebas ahora | Líneas antes | Líneas ahora | Ramas antes | Ramas ahora |
 |---|---|---|---|---|---|---|
 | Backend | 140 | 231 | 64,3 % | 96,6 % | 51,1 % | 83,5 % |
-| Frontend | 0 | 143 | 0 % | 95,2 % | 0 % | 90,0 % |
+| Frontend | 0 | 145 | 0 % | 95,2 % | 0 % | 90,4 % |
 
 "Antes" es la rama `main` en el commit `71212c6`. Cada ejecución de GitHub Actions publica las cifras del momento en su resumen y guarda los reportes completos como artefactos.
 
@@ -19,7 +19,7 @@ La cobertura de líneas dice qué código se ejecutó durante las pruebas. La de
 |---|---|---|
 | Unitarias del backend (165) | JUnit 5, Mockito | Una regla de negocio a la vez, con los repositorios reemplazados por *mocks* |
 | Integración del backend (66) | Spring Boot Test, PostgreSQL 16, cliente STOMP | La petición HTTP completa: seguridad, validación, servicio, consultas SQL, migraciones de Flyway y borrados en cascada. El chat se prueba con conexiones WebSocket reales |
-| Frontend (143) | Vitest, Testing Library | La aplicación completa como la usa una persona: rutas, sesión, formularios, permisos, mensajes de error. Solo se simula la red |
+| Frontend (145) | Vitest, Testing Library | La aplicación completa como la usa una persona: rutas, sesión, formularios, permisos, mensajes de error. Solo se simula la red |
 
 Las pruebas de integración están en `backend/src/test/java/cl/duoc/connect/integration/` y las del frontend junto al código que prueban, en archivos `*.test.ts(x)`.
 

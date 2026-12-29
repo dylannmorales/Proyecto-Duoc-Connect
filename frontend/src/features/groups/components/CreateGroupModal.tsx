@@ -181,6 +181,7 @@ export function CreateGroupModal({ open, onClose, onSubmit, grupo }: CreateGroup
           />
           <Select
             label="Asignatura"
+            id="form-asignatura"
             name="asignaturaId"
             value={asignaturaId}
             onChange={(e) => setAsignaturaId(e.target.value)}

@@ -50,7 +50,7 @@ describe('hacer una pregunta', () => {
     await user.type(within(modal).getByLabelText(/^Título/), '¿Cuándo es la práctica?');
     await user.type(within(modal).getByLabelText(/^Detalle/), 'Necesito saber los plazos');
     await user.click(within(modal).getByRole('switch', { name: /Temática general/ }));
-    expect(modal.querySelector('#asignaturaId')).toBeNull();
+    expect(within(modal).queryByRole('combobox', { name: /^Asignatura/ })).not.toBeInTheDocument();
     fireEvent.drop(within(modal).getByRole('button', { name: /Arrastra tu archivo/ }), {
       dataTransfer: { files: [new File(['x'], 'captura.png', { type: 'image/png' })] },
     });
