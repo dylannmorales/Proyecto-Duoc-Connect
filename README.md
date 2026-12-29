@@ -41,16 +41,7 @@ Abre **http://localhost:5173** y entra con la misma cuenta de la demo. La primer
 | Datos | PostgreSQL 16 con migraciones Flyway; PDF en AWS S3 |
 | Infraestructura | Docker Compose, Caddy con HTTPS automático, AWS Lightsail, GitHub Actions |
 
-```mermaid
-flowchart LR
-    U[Navegador] -- "HTTPS" --> C[Caddy]
-    subgraph L["AWS Lightsail · Docker"]
-        C --> F["Frontend (nginx)"]
-        F -- "API y WebSocket" --> B["Backend (Spring Boot)"]
-        B --> D[(PostgreSQL)]
-    end
-    B -- "PDF de apuntes" --> S3[(S3 privado)]
-```
+![Arquitectura: el navegador entra por HTTPS a Caddy, que pasa al frontend; el frontend conecta con el backend, que usa PostgreSQL y un bucket privado de S3](docs/img/arquitectura.svg)
 
 ## Decisiones técnicas
 

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">Arquitectura de Duoc Connect</title>
+  <desc id="d">El navegador entra por HTTPS a Caddy, que envía el tráfico al frontend con nginx. El frontend reenvía la API y el WebSocket al backend Spring Boot, que usa PostgreSQL y guarda los PDF en un bucket privado de S3. Caddy, frontend, backend y PostgreSQL corren con Docker en AWS Lightsail.</desc>
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1a1a1a"/></marker>
+  </defs>
+  <rect x="1" y="1" width="1198" height="468" rx="16" fill="#f6f5f0" stroke="#d4d2c8" stroke-width="2"/>
+  <rect x="250" y="40" width="920" height="235" rx="14" fill="#ffffff" stroke="#b8b5a8" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="274" y="76" font-size="20" font-weight="700" fill="#1a1a1a">AWS Lightsail · Docker</text>
+  <g fill="none" stroke="#1a1a1a" stroke-width="2.5">
+    <path d="M180 170H282" marker-end="url(#f)"/>
+    <path d="M430 170H492" marker-end="url(#f)"/>
+    <path d="M660 170H772" marker-end="url(#f)"/>
+    <path d="M940 170H992" marker-end="url(#f)"/>
+    <path d="M855 215V352" marker-end="url(#f)"/>
+  </g>
+  <g stroke="#1a1a1a" stroke-width="2">
+    <rect x="30" y="125" width="150" height="90" rx="12" fill="#1a1a1a"/>
+    <rect x="285" y="125" width="145" height="90" rx="12" fill="#ffd100"/>
+    <rect x="495" y="125" width="165" height="90" rx="12" fill="#ffd100"/>
+    <rect x="775" y="125" width="165" height="90" rx="12" fill="#ffd100"/>
+    <rect x="995" y="125" width="155" height="90" rx="12" fill="#ffffff"/>
+    <rect x="765" y="355" width="185" height="90" rx="12" fill="#ffffff"/>
+  </g>
+  <g text-anchor="middle" fill="#1a1a1a">
+    <g font-size="21" font-weight="700">
+      <text x="105" y="177" fill="#ffffff">Navegador</text>
+      <text x="357" y="165">Caddy</text>
+      <text x="577" y="165">Frontend</text>
+      <text x="857" y="165">Backend</text>
+      <text x="1072" y="165">PostgreSQL</text>
+      <text x="857" y="395">AWS S3</text>
+    </g>
+    <g font-size="17">
+      <text x="357" y="192">HTTPS</text>
+      <text x="577" y="192">React · nginx</text>
+      <text x="857" y="192">Spring Boot</text>
+      <text x="1072" y="192">Datos</text>
+      <text x="857" y="422">Bucket privado</text>
+      <text x="215" y="155">HTTPS</text>
+      <text x="717" y="130">API y</text>
+      <text x="717" y="152">WebSocket</text>
+    </g>
+  </g>
+  <text x="872" y="322" font-size="17" fill="#1a1a1a">PDF de apuntes</text>
+</svg>
