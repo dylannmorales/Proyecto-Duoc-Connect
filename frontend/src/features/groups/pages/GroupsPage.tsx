@@ -49,7 +49,6 @@ export function GroupsPage() {
   const [joinTarget, setJoinTarget] = useState<Grupo | null>(null);
   const [editTarget, setEditTarget] = useState<Grupo | null>(null);
   const [editAviso, setEditAviso] = useState("");
-  const [error, setError] = useState("");
 
   const debouncedSearch = useDebounce(search, 300);
 
@@ -73,7 +72,6 @@ export function GroupsPage() {
     payload: CreateGrupoPayload,
     invitados: string[],
   ) {
-    setError("");
     const grupo = await createGrupo(payload);
     setPage(0);
     queryClient.setQueryData(["grupo", grupo.id], grupo);
@@ -99,22 +97,15 @@ export function GroupsPage() {
   }
 
   async function handleJoinByCode(codigo: string) {
-    setError("");
     const grupo = await joinGrupoPorCodigo(codigo);
     await queryClient.invalidateQueries({ queryKey: ["grupos"] });
     navigate(`/grupos/${grupo.id}`, { state: { grupo } });
   }
 
   async function handleJoin(grupoId: string, codigo?: string) {
-    setError("");
-    try {
-      const grupo = await joinGrupo(grupoId, codigo);
-      await queryClient.invalidateQueries({ queryKey: ["grupos"] });
-      navigate(`/grupos/${grupo.id}`);
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-      throw err;
-    }
+    const grupo = await joinGrupo(grupoId, codigo);
+    await queryClient.invalidateQueries({ queryKey: ["grupos"] });
+    navigate(`/grupos/${grupo.id}`);
   }
 
   const grupos = gruposQuery.data?.content ?? [];
@@ -141,7 +132,6 @@ export function GroupsPage() {
 
       {aviso && <FormAlert type="success" message={aviso} />}
       {editAviso && <FormAlert type="success" message={editAviso} />}
-      {error && <FormAlert message={error} />}
 
       <div className="filter-bar grid gap-4 md:grid-cols-3">
         <Input

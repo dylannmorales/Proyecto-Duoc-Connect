@@ -148,6 +148,33 @@ describe('unirse a un grupo', () => {
     expect(api.ultima('POST /grupos/unirse-por-codigo').body).toEqual({ codigoInvitacion: 'ABC123' });
   });
 
+  it('si el grupo se llenó antes de unirse con el código, lo avisa en la ventana', async () => {
+    api.on('GET /grupos', () => pagina([]));
+    api.on('GET /grupos/codigo/:codigo', () => ajeno);
+    api.on('POST /grupos/unirse-por-codigo', () => apiError(409, 'El grupo está lleno'));
+    const user = abrir('/grupos');
+    await user.click(await screen.findByRole('button', { name: 'Unirse con código' }));
+    await user.type(screen.getByLabelText(/^Código de invitación/), 'abc123');
+    await user.click(screen.getByRole('button', { name: 'Buscar grupo' }));
+    await user.click(await screen.findByRole('button', { name: 'Unirse al grupo' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('El grupo está lleno');
+    expect(screen.getByRole('button', { name: 'Unirse al grupo' })).toBeEnabled();
+    expect(rutaActual()).toBe('/grupos');
+  });
+
+  it('si el grupo se llenó al unirse desde la lista, lo avisa en la ventana y no al volver a abrirla', async () => {
+    api.on('GET /grupos', () => pagina([{ ...ajeno, privado: false }]));
+    api.on('POST /grupos/:id/unirse', () => apiError(409, 'El grupo está lleno'));
+    const user = abrir('/grupos');
+    await user.click(await screen.findByRole('button', { name: 'Unirse' }));
+    const ventana = screen.getByRole('heading', { name: 'Unirse a Estudio BDD' }).parentElement!;
+    await user.click(within(ventana).getByRole('button', { name: 'Unirse' }));
+    expect(await within(ventana).findByRole('alert')).toHaveTextContent('El grupo está lleno');
+    await user.click(within(ventana).getByRole('button', { name: 'Cancelar' }));
+    await user.click(screen.getByRole('button', { name: 'Unirse' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('el vínculo de invitación une al grupo', async () => {
     simularDetalle();
     api.on('GET /grupos/codigo/:codigo', () => ajeno);

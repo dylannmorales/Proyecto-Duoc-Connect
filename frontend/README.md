@@ -473,4 +473,4 @@ Limitaciones actuales:
 
 - **Tokens en `localStorage`:** es simple y sobrevive a recargas, pero un ataque XSS podría leerlos. React escapa el contenido por defecto y la app no inserta HTML sin escapar; una mejora futura sería guardar el refresh token en una cookie `HttpOnly`.
 - **Notificaciones por consulta periódica** (cada 30 s) y no por WebSocket: suficiente para el volumen actual y más simple.
-- **Las pruebas automáticas simulan la red:** las 143 pruebas de Vitest usan la aplicación real, pero no el backend. El recorrido completo en un navegador lo cubren las 38 pruebas E2E con Playwright del informe QA v2.1, que se ejecutan aparte.
+- **Las pruebas automáticas simulan la red:** las 145 pruebas de Vitest usan la aplicación real, pero no el backend. El recorrido completo en un navegador lo cubren las 38 pruebas E2E con Playwright del informe QA v2.1, que se ejecutan aparte.

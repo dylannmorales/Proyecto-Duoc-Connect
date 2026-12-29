@@ -33,12 +33,15 @@ export function JoinByCodeModal({ open, onClose, onPreview, onJoin }: JoinByCode
   }
 
   async function handleJoin() {
+    setError('');
     setLoading(true);
     try {
       await onJoin(codigo.trim().toUpperCase());
       setCodigo('');
       setPreview(null);
       onClose();
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudo unir al grupo'));
     } finally {
       setLoading(false);
     }
@@ -73,7 +76,7 @@ export function JoinByCodeModal({ open, onClose, onPreview, onJoin }: JoinByCode
           required
         />
 
-        {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
 
         {preview && (
           <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
