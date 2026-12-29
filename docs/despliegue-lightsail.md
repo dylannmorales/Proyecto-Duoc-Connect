@@ -32,6 +32,16 @@ Solo Caddy publica puertos (80 y 443). La base de datos y el backend **no son ac
 4. **Plan:** el de **US$12/mes (2 GB de RAM, 2 vCPU)** con IPv4. Spring Boot, PostgreSQL y la compilación necesitan al menos 2 GB. Lightsail da **3 meses gratis** en este plan (una instancia por cuenta).
 5. **Nombre:** `duoc-connect` → **Create instance**.
 
+**Opcional.** En **Advanced settings → Add launch script** pega este script: instala Docker y 2 GB de memoria *swap* en el primer arranque, y te ahorra hacerlo a mano.
+
+```bash
+#!/bin/bash
+curl -fsSL https://get.docker.com | sh
+usermod -aG docker ubuntu
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
+
 ## 2. IP estática
 
 1. En Lightsail: **Networking** → **Create static IP**.
@@ -69,7 +79,7 @@ nslookup duocconnect.duckdns.org
 
 Conéctate con el botón **Connect using SSH** de la consola de Lightsail. Se abre una terminal en el navegador, sin contraseña: Lightsail usa la llave SSH por defecto.
 
-> Si al crear la instancia pegaste el *launch script* del [README](../README.md#1-crear-la-instancia), Docker y el *swap* ya están instalados: compruébalo con `docker --version && free -h` y salta al paso 6.
+> Si al crear la instancia pegaste el *launch script* del [paso 1](#1-crear-la-instancia), Docker y el *swap* ya están instalados: compruébalo con `docker --version && free -h` y salta al paso 6.
 
 Instala Docker (script oficial) y deja a tu usuario usarlo:
 
@@ -106,7 +116,7 @@ Genera dos secretos distintos (ejecuta el comando dos veces y copia cada resulta
 openssl rand -base64 48
 ```
 
-> También puedes preparar `.env.local` en tu PC y enviarlo con `scp`, sin copiar las claves a mano: ver la opción B en el [README](../README.md#5-crear-envlocal-en-el-servidor).
+> También puedes preparar `.env.local` en tu PC y [enviarlo con `scp`](#enviar-envlocal-desde-tu-pc), sin copiar las claves a mano.
 
 Edita el archivo:
 
@@ -126,6 +136,28 @@ nano .env.local
 Guarda con `Ctrl+O`, `Enter` y sal con `Ctrl+X`.
 
 > El `.env` del repo es público. Todo lo secreto va **solo** en `.env.local`, que nunca se sube a git.
+
+### Enviar `.env.local` desde tu PC
+
+1. Arma el archivo en tu PC **fuera del repositorio** (por ejemplo `C:\Users\<tu-usuario>\duoc-connect-servidor.env`), con saltos de línea **LF** (en VS Code: abajo a la derecha, cambiar `CRLF` por `LF`).
+2. Descarga la llave: Lightsail → tu cuenta → **Account** → **SSH keys** → Ohio → **Default key** (`LightsailDefaultKey-us-east-2.pem`).
+3. Restringe sus permisos (Windows no acepta la llave si otros usuarios pueden leerla):
+
+   ```powershell
+   icacls "$env:USERPROFILE\Downloads\LightsailDefaultKey-us-east-2.pem" /inheritance:r
+   ```
+
+   ```powershell
+   icacls "$env:USERPROFILE\Downloads\LightsailDefaultKey-us-east-2.pem" /grant:r "${env:USERNAME}:R"
+   ```
+
+4. Envíalo (la primera vez responde `yes`):
+
+   ```powershell
+   scp -i "$env:USERPROFILE\Downloads\LightsailDefaultKey-us-east-2.pem" "$env:USERPROFILE\duoc-connect-servidor.env" ubuntu@<ip-estatica>:~/Proyecto-Duoc-Connect/.env.local
+   ```
+
+5. En el servidor: `chmod 600 ~/Proyecto-Duoc-Connect/.env.local`. Cuando todo funcione, borra la copia de tu PC.
 
 ## 7. Desplegar
 
