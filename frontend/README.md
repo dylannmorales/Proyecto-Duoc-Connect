@@ -395,6 +395,8 @@ Los íconos son **SVG propios** (`Icons.tsx`), sin depender de una librería de 
 | `npm run dev` | Servidor de desarrollo en `http://localhost:5173` con recarga instantánea |
 | `npm run build` | Revisa los tipos (`tsc --noEmit`) y genera `dist/` optimizado |
 | `npm run lint` | ESLint: reglas de TypeScript, de React Hooks y de React Refresh |
+| `npm test` | Pruebas con Vitest y Testing Library ([docs/pruebas.md](../docs/pruebas.md)) |
+| `npm run test:coverage` | Las mismas pruebas con reporte de cobertura en `coverage/index.html` |
 | `npm run preview` | Sirve el build localmente |
 
 **En desarrollo**, Vite redirige al backend (`localhost:8080`) las rutas `/api`, `/uploads`, `/actuator`, `/ws` y `/ws-native` (`vite.config.ts`). Así el navegador ve un solo origen y no hay problemas de CORS.
@@ -416,7 +418,7 @@ Además sube el límite del cuerpo de las peticiones a 15 MB (`client_max_body_s
 
 Así el navegador ve **un solo origen** (`http://localhost:5173`) tanto en Docker como en desarrollo, y no hay problemas de CORS.
 
-**Integración continua:** GitHub Actions ejecuta `npm ci`, `npm run lint` y `npm run build` en cada *push* y *pull request*.
+**Integración continua:** GitHub Actions ejecuta `npm ci`, `npm run lint`, `npm run test:coverage` y `npm run build` en cada *push* y *pull request*.
 
 ---
 
@@ -471,4 +473,4 @@ Limitaciones actuales:
 
 - **Tokens en `localStorage`:** es simple y sobrevive a recargas, pero un ataque XSS podría leerlos. React escapa el contenido por defecto y la app no inserta HTML sin escapar; una mejora futura sería guardar el refresh token en una cookie `HttpOnly`.
 - **Notificaciones por consulta periódica** (cada 30 s) y no por WebSocket: suficiente para el volumen actual y más simple.
-- **Sin pruebas automáticas de componentes:** la calidad del frontend se asegura con TypeScript estricto, ESLint y el build en CI, más las 38 pruebas E2E con Playwright del informe QA v2.1.
+- **Las pruebas automáticas simulan la red:** las 143 pruebas de Vitest usan la aplicación real, pero no el backend. El recorrido completo en un navegador lo cubren las 38 pruebas E2E con Playwright del informe QA v2.1, que se ejecutan aparte.
